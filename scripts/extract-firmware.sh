@@ -17,12 +17,14 @@ EOF
 }
 
 VENDOR_IMG=""
+NON_HLOS_IMG=""
 MODEM_IMG=""
 OUT_DIR=""
 
 while [ $# -gt 0 ]; do
   case "$1" in
     --vendor) VENDOR_IMG="$2"; shift 2 ;;
+    --non-hlos) NON_HLOS_IMG="$2"; shift 2 ;;
     --modem)  MODEM_IMG="$2"; shift 2 ;;
     --out)    OUT_DIR="$2"; shift 2 ;;
     -h|--help) usage; exit 0 ;;
@@ -30,7 +32,7 @@ while [ $# -gt 0 ]; do
   esac
 done
 
-if [ -z "$VENDOR_IMG" ] || [ -z "$MODEM_IMG" ] || [ -z "$OUT_DIR" ]; then
+if [ -z "$VENDOR_IMG" ] || [ -z "$MODEM_IMG" ] || [ -z "$NON_HLOS_IMG" ] || [ -z "$OUT_DIR" ]; then
   usage; exit 1
 fi
 
@@ -79,12 +81,21 @@ if command -v mcopy >/dev/null 2>&1; then
   mcopy -i "$MODEM_IMG" -s ::/image/* "$WORK/modem_extract/" 2>/dev/null || true
   find "$WORK/modem_extract" -type f \( -name "modem.*" -o -name "modemr.jsn" -o -name "modemuw.jsn" -o -name "wlanmdsp.mbn" -o -name "adsp.*" -o -name "a615_zap.*" \) \
     -exec cp -v {} "$GTA9P_FW/" \;
+  mkdir -p "$WORK/non_hlos_extract"
+  mcopy -i "$NON_HLOS_IMG" -s ::/image/* "$WORK/non_hlos_extract/" 2>/dev/null || true
+  find "$WORK/non_hlos_extract" -type f \( -name "modem.*" \) \
+    -exec cp -v {} "$GTA9P_FW/" \;
 else
   mkdir -p "$WORK/modem"
   mount -o ro,loop "$MODEM_IMG" "$WORK/modem"
   find "$WORK/modem" -type f \( -name "modem.*" -o -name "modemr.jsn" -o -name "modemuw.jsn" -o -name "wlanmdsp.mbn" -o -name "adsp.*" -o -name "a615_zap.*" \) \
     -exec cp -v {} "$GTA9P_FW/" \;
   umount "$WORK/modem"
+  mkdir -p "$WORK/non_hlos"
+  mount -o ro,loop "$NON_HLOS_IMG" "$WORK/non_hlos"
+  find "$WORK/non_hlos" -type f \( -name "modem.*" \) \
+    -exec cp -v {} "$GTA9P_FW/" \;
+  umount "$WORK/non_hlos"
 fi
 
 echo "Done. Firmware extracted to:"

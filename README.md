@@ -4,7 +4,7 @@
 
 > **Important:** This branch is modified to work on devices which previously ran stock OneUI 7 (A16), main branch was developed on top of OneUI 6 (A15).
 
-Firmware files are relocated (TODO: modify extract-firmware.sh), init_boot is not used in the boot chain.
+Firmware files are relocated, init_boot is not used in the boot chain.
 This boot.img contains the custom initramfs that is responsible for booting the kernel, and part of the stock boot cmdline is copied.
 The vendor_boot.img also contains a combination of the stock and this repo's cmdline.
 
