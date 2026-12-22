@@ -51,7 +51,7 @@ DTB="$KERNEL_OUT/sm6375-samsung-gta9pwifi.dtb"
 test -f "$IMAGE" || { echo "Missing $IMAGE" >&2; exit 1; }
 test -f "$DTB"   || { echo "Missing $DTB" >&2; exit 1; }
 
-if ! strings "$DTB" | grep -q "__symbols__"; then
+if ! strings "$DTB" | grep "__symbols__" > /dev/null; then
   echo "ERROR: $DTB lacks __symbols__. Rebuild DTB with DTC_FLAGS=-@." >&2
   exit 1
 fi

@@ -1,7 +1,14 @@
 #!/bin/sh
 export PATH=/bin:/sbin:/usr/bin:/usr/sbin
 
+mark() {
+    printf '<6>gta9pwifi-initramfs: %s\n' "$*" > /dev/kmsg 2>/dev/null || true
+    printf '\n[initramfs] %s\n' "$*" > /dev/console 2>/dev/null || true
+}
+mark "initramfs starting"
+
 mount -t devtmpfs devtmpfs /dev
+mark "mounted devtmpfs"
 mkdir -p /dev/pts /proc /sys /run /newroot /mnt/media
 mount -t devpts devpts /dev/pts
 mount -t proc proc /proc
@@ -10,8 +17,9 @@ mount -t tmpfs tmpfs /run
 mount -t configfs configfs /sys/kernel/config 2>/dev/null || true
 
 exec </dev/tty0 >/dev/tty0 2>&1 || true
-echo "=== Galaxy Tab A9+ (SM-X210) Mainline Linux 7.3 + Debian Initramfs ==="
-echo "<6>gta9pwifi-initramfs: starting" > /dev/kmsg 2>/dev/null || true
+mark "=== Galaxy Tab A9+ (SM-X210) Mainline Linux 7.3 + Debian Initramfs ==="
+mark "<6>gta9pwifi-initramfs: starting"
+mark "=== USB Gadget Setup ==="
 
 GADGET_DIR="/sys/kernel/config/usb_gadget/g1"
 UDHCPD_PID=""
@@ -74,7 +82,7 @@ teardown_usb_gadget() {
 
 setup_usb_gadget
 
-echo "Searching for rootfs (LABEL=DEBIAN_ROOT or /debian-rootfs.ext4 on microSD)..."
+mark "Searching for rootfs (LABEL=DEBIAN_ROOT or /debian-rootfs.ext4 on microSD)..."
 FOUND=""
 i=0
 while [ "$i" -lt 16 ]; do
@@ -118,7 +126,7 @@ while [ "$i" -lt 16 ]; do
 done
 
 if [ -n "$FOUND" ]; then
-    echo "Found rootfs ($FOUND), switching root..."
+    mark "Found rootfs ($FOUND), switching root..."
     teardown_usb_gadget
     mount --move /dev /newroot/dev 2>/dev/null || mount -t devtmpfs devtmpfs /newroot/dev
     mount --move /proc /newroot/proc

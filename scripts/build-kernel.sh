@@ -73,7 +73,7 @@ echo "Building Image, modules, and DTB (with DTC_FLAGS=-@)..."
 make "${MAKE_ARGS[@]}" DTC_FLAGS=-@ Image modules qcom/sm6375-samsung-gta9pwifi.dtb
 
 DTB_OUT="$KBUILD/arch/arm64/boot/dts/qcom/sm6375-samsung-gta9pwifi.dtb"
-if ! strings "$DTB_OUT" | grep -q "__symbols__"; then
+if ! strings "$DTB_OUT" | grep "__symbols__" > /dev/null; then
   echo "ERROR: Built DTB is missing __symbols__! Samsung ABL requires DTC_FLAGS=-@." >&2
   exit 1
 fi

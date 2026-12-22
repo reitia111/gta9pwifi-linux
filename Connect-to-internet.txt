@@ -1,0 +1,24 @@
+# Connect to internet
+
+## On host:
+ip -br addr
+sudo ip address add 172.16.42.2/24 dev enp0s20f0u7
+ip -4 addr show dev enp0s20f0u7
+USB_IF=enp0s20f0u7
+WAN_IF=$(ip -4 route get 1.1.1.1 | sed -n 's/.* dev \([^ ]*\).*/\1/p' | head -n1)
+echo "USB=$USB_IF WAN=$WAN_IF"
+sudo sysctl -w net.ipv4.ip_forward=1
+sudo iptables -t nat -A POSTROUTING -s 172.16.42.0/24 -o "$WAN_IF" -j MASQUERADE
+sudo iptables -A FORWARD -i "$USB_IF" -o "$WAN_IF" -s 172.16.42.0/24 -j ACCEPT
+sudo iptables -A FORWARD -i "$WAN_IF" -o "$USB_IF" -d 172.16.42.0/24 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+ping -c 3 172.16.42.1
+
+## On tablet:
+sudo date -u -s '2026-12-21 HH:MM:SS'
+ip -br addr
+ip route
+sudo ip link set usb0 up
+sudo ip address replace 172.16.42.1/24 dev usb0
+sudo ip route replace default via 172.16.42.2 dev usb0
+ping -c 3 172.16.42.2
+ping -c 3 1.1.1.1

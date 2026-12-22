@@ -35,15 +35,16 @@ echo "[1/5] Installing packages for $DISTRO..."
 case "$DISTRO" in
   debian|ubuntu)
     apt-get update
-    apt-get install -y --no-install-recommends \
+    apt-get install -y --no-install-recommends\
       git meson ninja-build pkg-config gcc g++ wayland-protocols \
-      libwlroots-0.18-dev libwayland-dev libinput-dev libxkbcommon-dev \
-      libpixman-1-dev libdrm-dev libscenefx-dev libpcre2-dev \
+      libwlroots-0.20-dev libwayland-dev libinput-dev libxkbcommon-dev \
+      libpixman-1-dev libdrm-dev libscenefx-0.5-dev libpcre2-dev \
       waybar fuzzel swaybg sddm fonts-font-awesome fonts-dejavu-core \
       pipewire wireplumber pipewire-pulse alsa-utils \
-      network-manager network-manager-gnome grim \
+      network-manager network-manager-applet nm-connection-editor grim \
       qrtr-tools protection-domain-mapper tqftpserv rmtfs || true
     ;;
+  
   arch)
     pacman -Syu --noconfirm --needed \
       git meson ninja pkgconf base-devel wayland-protocols wlroots \

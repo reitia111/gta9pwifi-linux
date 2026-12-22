@@ -15,3 +15,12 @@ firmware/
 .DS_Store
 __pycache__/
 *.pyc
+
+rootfs-mnt/
+stock/
+*.bin
+*.img
+*.tar.gz
+*.tar.xz
+*.zip
+*.jpg
