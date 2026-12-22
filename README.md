@@ -2,6 +2,14 @@
 
 > **Important:** Please read [`DISCLAIMER.md`](DISCLAIMER.md) before unlocking your bootloader or flashing any images.
 
+> **Important:** This branch is modified to work on devices which previously ran stock OneUI 7 (A16), main branch was developed on top of OneUI 6 (A15).
+
+Firmware files are relocated (TODO: modify extract-firmware.sh), init_boot is not used in the boot chain.
+This boot.img contains the custom initramfs that is responsible for booting the kernel, and part of the stock boot cmdline is copied.
+The vendor_boot.img also contains a combination of the stock and this repo's cmdline.
+
+
+
 A complete, reproducible mainline **Linux 7.3.8 (`arm64`)** port for the **Samsung Galaxy Tab A9+ Wi-Fi (`SM-X210`, Qualcomm SM6375)** with GPU acceleration, touchscreen, Wi-Fi, quad speakers, battery fuel gauge, USB-C gadget networking, and a touch-first **MangoWC** Wayland desktop.
 
 ![Desktop Waybar Screenshot](docs/screenshots/desktop-waybar.png)
