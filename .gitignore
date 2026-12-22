@@ -24,3 +24,6 @@ stock/
 *.tar.xz
 *.zip
 *.jpg
+*.dts
+*.tar
+*.ext4

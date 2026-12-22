@@ -59,7 +59,7 @@ fi
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
-echo "[1/5] Building initramfs..."
+echo "[1/4] Building initramfs..."
 mkdir -p "$WORK/initramfs"/{bin,dev,etc,lib,mnt,proc,root,sbin,sys,usr/bin,usr/sbin}
 cp "$REPO_DIR/boot/initramfs-init" "$WORK/initramfs/init"
 chmod +x "$WORK/initramfs/init"
@@ -71,12 +71,19 @@ if command -v busybox >/dev/null 2>&1; then
 fi
 (cd "$WORK/initramfs" && find . -print0 | cpio --null -ov --format=newc 2>/dev/null | gzip -9 > "$WORK/initramfs.cpio.gz")
 
-echo "[2/5] Building boot.img (v4, 100663296 bytes)..."
+echo "[2/4] Building boot.img (v3, 100663296 bytes)..."
 "$MKBOOTIMG_BIN" \
-  --header_version 4 \
+  --header_version 3 \
   --kernel "$IMAGE" \
-  --os_version 14.0.0 \
-  --os_patch_level 2024-01 \
+  --ramdisk "$WORK/initramfs.cpio.gz" \
+  --pagesize 0x1000 \         
+  --base 0x00000000 \          
+  --kernel_offset 0x00008000 \
+  --ramdisk_offset 0x02000000 \
+  --tags_offset 0x01e00000 \
+  --os_version 11.0.0 \
+  --os_patch_level 2025-10 \
+  --cmdline "console=ttyMSM0,115200n8 earlycon=msm_geni_serial,0x04C8C000 androidboot.hardware=qcom console=tty0" \
   -o "$OUT_DIR/boot.img"
 "$AVBTOOL_BIN" add_hash_footer \
   --image "$OUT_DIR/boot.img" \
@@ -85,33 +92,32 @@ echo "[2/5] Building boot.img (v4, 100663296 bytes)..."
   --key "$AVB_KEY" \
   --algorithm SHA256_RSA4096
 
-echo "[3/5] Building init_boot.img (v4, 8388608 bytes)..."
-"$MKBOOTIMG_BIN" \
-  --header_version 4 \
-  --ramdisk "$WORK/initramfs.cpio.gz" \
-  -o "$OUT_DIR/init_boot.img"
-"$AVBTOOL_BIN" add_hash_footer \
-  --image "$OUT_DIR/init_boot.img" \
-  --partition_size 8388608 \
-  --partition_name init_boot \
-  --key "$AVB_KEY" \
-  --algorithm SHA256_RSA4096
+# echo "[3/5] Building init_boot.img (v4, 8388608 bytes)..."
+# "$MKBOOTIMG_BIN" \
+#   --header_version 4 \
+#   --ramdisk "$WORK/initramfs.cpio.gz" \
+#   -o "$OUT_DIR/init_boot.img"
+# "$AVBTOOL_BIN" add_hash_footer \
+#   --image "$OUT_DIR/init_boot.img" \
+#   --partition_size 8388608 \
+#   --partition_name init_boot \
+#   --key "$AVB_KEY" \
+#   --algorithm SHA256_RSA4096
 
-echo "[4/5] Building vendor_boot.img (v4, exact SM6375 offsets, 100663296 bytes)..."
+echo "[3/4] Building vendor_boot.img (v3, exact SM6375 offsets, 100663296 bytes)..."
 printf "buildvariant=userdebug\n" > "$WORK/bootconfig"
 printf "androidboot.hardware=qcom\n" > "$WORK/vendor_ramdisk00"
 "$MKBOOTIMG_BIN" \
-  --header_version 4 \
+  --header_version 3 \
   --pagesize 0x1000 \
   --base 0x00000000 \
   --kernel_offset 0x00008000 \
   --ramdisk_offset 0x02000000 \
   --tags_offset 0x01e00000 \
   --dtb_offset 0x01f00000 \
-  --vendor_cmdline "console=null console=tty0 fbcon=font:TER16x32 arm-smmu.disable_bypass=0 clk_ignore_unused pd_ignore_unused loglevel=7 bootconfig root=LABEL=${ROOT_LABEL} rw" \
+  --vendor_cmdline "console=ttyMSM0,115200n8 earlycon=msm_geni_serial,0x04C8C000 androidboot.hardware=qcom androidboot.console=ttyMSM0 console=tty0 rdinit=/init arm-smmu.disable_bypass=0 clk_ignore_unused pd_ignore_unused" \
+  --vendor_ramdisk $OUT_DIR/vendor_ramdisk \
   --dtb "$DTB" \
-  --vendor_ramdisk "$WORK/vendor_ramdisk00" \
-  --vendor_bootconfig "$WORK/bootconfig" \
   --vendor_boot "$OUT_DIR/vendor_boot.img"
 "$AVBTOOL_BIN" add_hash_footer \
   --image "$OUT_DIR/vendor_boot.img" \
@@ -120,7 +126,7 @@ printf "androidboot.hardware=qcom\n" > "$WORK/vendor_ramdisk00"
   --key "$AVB_KEY" \
   --algorithm SHA256_RSA4096
 
-echo "[5/5] Building dtbo-empty.img and vbmeta-disabled.img..."
+echo "[4/4] Building dtbo-empty.img and vbmeta-disabled.img..."
 dtc -@ -I dts -O dtb -o "$WORK/empty.dtbo" "$REPO_DIR/dts/sm6375-samsung-gta9pwifi-empty.dtso"
 python3 "$REPO_DIR/boot/mkdtbo.py" "$WORK/empty.dtbo" "$OUT_DIR/dtbo-empty.img"
 truncate -s 8388608 "$OUT_DIR/dtbo-empty.img"
