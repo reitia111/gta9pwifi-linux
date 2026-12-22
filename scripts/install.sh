@@ -10,6 +10,8 @@ ACCEPT_DISCLAIMER=0
 VENDOR_IMG=""
 MODEM_IMG=""
 ROOT_LABEL="DEBIAN_ROOT"
+PANEL="icnl9951r"
+HEADER_VER="4"
 FLASH=0
 
 usage() {
@@ -23,6 +25,8 @@ Options:
   --non-hlos <NON-HLOS.bin> Stock NON-HLOS.bin for firmware extraction
   --boot <boot.img>       Stock boot.img for ramdisk extraction
   --vendor_boot <vendor_boot.img> Stock vendor_boot.img for ramdisk extraction
+  --panel <type>          Panel DTB variant: icnl9951r (default) or ft8203 (SM-X210R)
+  --header-version <v>    Android boot header version: 3 (default, One UI 7) or 3
   --root-label <label>    Root partition filesystem label (default: DEBIAN_ROOT)
   --flash                 Flash built boot images to tablet via TWRP ADB (with confirmation)
   -h, --help              Show this help
@@ -37,6 +41,8 @@ while [ $# -gt 0 ]; do
     --non-hlos)          NON_HLOS_IMG="$2"; shift 2 ;;
     --boot)              BOOT_IMG="$2"; shift 2 ;;
     --vendor_boot)       VENDOR_BOOT_IMG="$2"; shift 2 ;;
+    --panel)             PANEL="$2"; shift 2 ;;
+    --header-version)    HEADER_VER="$2"; shift 2 ;;
     --root-label)        ROOT_LABEL="$2"; shift 2 ;;
     --flash)             FLASH=1; shift ;;
     -h|--help) usage; exit 0 ;;
@@ -72,19 +78,26 @@ else
 fi
 
 "$SCRIPT_DIR/build-kernel.sh" --out "$REPO_DIR/out"
-"$SCRIPT_DIR/build-boot-images.sh" --kernel-out "$REPO_DIR/out" --out "$REPO_DIR/out/boot-images" --root-label "$ROOT_LABEL"
+"$SCRIPT_DIR/build-boot-images.sh" \
+  --kernel-out "$REPO_DIR/out" \
+  --out "$REPO_DIR/out/boot-images" \
+  --root-label "$ROOT_LABEL" \
+  --panel "$PANEL" \
+  --header-version "$HEADER_VER"
 
 if [ "$FLASH" -eq 1 ]; then
   command -v adb >/dev/null 2>&1 || { echo "adb not found in PATH" >&2; exit 1; }
   echo
-  echo "Ready to flash boot, vendor_boot, dtbo, vbmeta via TWRP ADB."
+  echo "Ready to flash boot images (header_version=$HEADER_VER, panel=$PANEL) via TWRP ADB."
   adb devices -l
   read -rp "Type FLASH to write partitions to the connected tablet: " confirm
   if [ "$confirm" != "FLASH" ]; then
     echo "Flashing cancelled."
     exit 0
   fi
-  for part in boot vendor_boot; do
+  PARTS=( boot vendor_boot )
+  [ "$HEADER_VER" -eq 4 ] && PARTS+=( init_boot )
+  for part in "${PARTS[@]}"; do
     adb push "$REPO_DIR/out/boot-images/${part}.img" "/tmp/${part}.img"
     adb shell "dd if=/tmp/${part}.img of=/dev/block/by-name/${part} bs=4M conv=fsync && rm -f /tmp/${part}.img"
   done
