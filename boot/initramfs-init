@@ -1,6 +1,10 @@
 #!/bin/sh
 export PATH=/bin:/sbin:/usr/bin:/usr/sbin
 
+# The image only carries links for a few applets. Install them all, so that ln, ip,
+# head, losetup, udhcpd and telnetd (the USB rescue shell) are available.
+/bin/busybox --install -s /bin
+
 mount -t devtmpfs devtmpfs /dev
 mkdir -p /dev/pts /proc /sys /run /newroot /mnt/media
 mount -t devpts devpts /dev/pts

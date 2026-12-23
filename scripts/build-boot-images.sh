@@ -104,7 +104,16 @@ echo "[1/5] Building initramfs (panel=$PANEL, header_version=$HEADER_VER)..."
 mkdir -p "$WORK/initramfs"/{bin,dev,etc,lib,mnt,proc,root,sbin,sys,usr/bin,usr/sbin}
 cp "$REPO_DIR/boot/initramfs-init" "$WORK/initramfs/init"
 chmod +x "$WORK/initramfs/init"
+# udhcpd config for the USB rescue network (172.16.42.0/24).
+printf 'start 172.16.42.2\nend 172.16.42.10\ninterface usb0\nlease_file /run/udhcpd.leases\noption subnet 255.255.255.0\n' > "$WORK/initramfs/etc/udhcpd.conf"
 if [ -n "$BUSYBOX_BIN" ]; then
+  applets="$(strings -n 2 "$BUSYBOX_BIN")"
+  for cmd in ln head ip losetup findfs switch_root udhcpd telnetd; do
+    if ! grep -qx "$cmd" <<< "$applets"; then
+      echo "ERROR: $BUSYBOX_BIN has no '$cmd' applet, which boot/initramfs-init needs." >&2
+      exit 1
+    fi
+  done
   cp "$BUSYBOX_BIN" "$WORK/initramfs/bin/busybox"
   chmod +x "$WORK/initramfs/bin/busybox"
   for cmd in sh ash mount umount mkdir mknod sleep cat grep ls switch_root blkid findfs; do
