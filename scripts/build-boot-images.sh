@@ -171,7 +171,13 @@ fi
 
 echo "[4/5] Building vendor_boot.img (v${HEADER_VER}, exact SM6375 offsets, 100663296 bytes)..."
 printf "buildvariant=userdebug\n" > "$WORK/bootconfig"
-printf "androidboot.hardware=qcom\n" > "$WORK/vendor_ramdisk00"
+if [ "$HEADER_VER" -eq 3 ]; then
+  # The bootloader joins this in front of the boot.img ramdisk. It must be a real archive: with plain text here the
+  # kernel rejects the whole initramfs ("invalid magic") and panics because it finds no root file system.
+  cp "$WORK/initramfs.cpio.gz" "$WORK/vendor_ramdisk00"
+else
+  printf "androidboot.hardware=qcom\n" > "$WORK/vendor_ramdisk00"
+fi
 VB_ARGS=(
   --header_version "$HEADER_VER"
   --pagesize 0x1000
@@ -203,6 +209,13 @@ truncate -s 8388608 "$OUT_DIR/dtbo-empty.img"
 "$AVBTOOL_BIN" make_vbmeta_image --flags 2 --padding_size 4096 --output "$OUT_DIR/vbmeta-disabled.img"
 
 echo "=== Verifying vendor_boot.img ==="
+if [ "$HEADER_VER" -eq 3 ]; then
+  "$UNPACK_BIN" --boot_img "$OUT_DIR/vendor_boot.img" --out "$WORK/chk-v" >/dev/null
+  if ! gzip -dc "$WORK/chk-v/vendor_ramdisk" | cpio -it --quiet 2>/dev/null | grep -x init >/dev/null; then
+    echo "ERROR: vendor_boot.img has no valid ramdisk containing /init" >&2
+    exit 1
+  fi
+fi
 "$UNPACK_BIN" --boot_img "$OUT_DIR/vendor_boot.img" --out "$WORK/chk" | grep -E "load address|dtb|size"
 "$AVBTOOL_BIN" info_image --image "$OUT_DIR/vendor_boot.img" | head -n 14
 echo "All boot images built and verified in $OUT_DIR (DTB: $DTB)"
