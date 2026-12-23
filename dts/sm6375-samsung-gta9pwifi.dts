@@ -1218,3 +1218,47 @@
 	capacity-dmips-mhz = <1946>;
 	dynamic-power-coefficient = <520>;
 };
+
+/* Lets hexagonrpcd serve files to the audio processor, which runs the motion and light sensors. Stream IDs are from the stock device tree. */
+&remoteproc_adsp {
+	glink-edge {
+		fastrpc {
+			compatible = "qcom,fastrpc";
+			qcom,glink-channels = "fastrpcglink-apps-dsp";
+			label = "adsp";
+			qcom,non-secure-domain;
+			#address-cells = <1>;
+			#size-cells = <0>;
+
+			compute-cb@3 {
+				compatible = "qcom,fastrpc-compute-cb";
+				reg = <3>;
+				iommus = <&apps_smmu 0xa3 0x0>;
+			};
+
+			compute-cb@4 {
+				compatible = "qcom,fastrpc-compute-cb";
+				reg = <4>;
+				iommus = <&apps_smmu 0xa4 0x0>;
+			};
+
+			compute-cb@5 {
+				compatible = "qcom,fastrpc-compute-cb";
+				reg = <5>;
+				iommus = <&apps_smmu 0xa5 0x0>;
+			};
+
+			compute-cb@6 {
+				compatible = "qcom,fastrpc-compute-cb";
+				reg = <6>;
+				iommus = <&apps_smmu 0xa6 0x0>;
+			};
+
+			compute-cb@7 {
+				compatible = "qcom,fastrpc-compute-cb";
+				reg = <7>;
+				iommus = <&apps_smmu 0xa7 0x0>;
+			};
+		};
+	};
+};
