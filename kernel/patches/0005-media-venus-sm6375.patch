@@ -49,11 +49,11 @@ Subject: media: venus: add SM6375 with its stock firmware version
  static const struct of_device_id venus_dt_match[] = {
  	{ .compatible = "qcom,msm8916-venus", .data = &msm8916_res, },
  	{ .compatible = "qcom,msm8939-venus", .data = &msm8939_res, },
-@@ -1242,6 +1282,7 @@
+@@ -1238,6 +1278,7 @@
+ 	{ .compatible = "qcom,qcm2290-venus", .data = &qcm2290_res, },
+ 	{ .compatible = "qcom,sc7180-venus", .data = &sc7180_res, },
+ 	{ .compatible = "qcom,sdm660-venus", .data = &sdm660_res, },
++	{ .compatible = "qcom,sm6375-venus", .data = &sm6375_res, },
+ 	{ .compatible = "qcom,sdm845-venus", .data = &sdm845_res, },
  	{ .compatible = "qcom,sdm845-venus-v2", .data = &sdm845_res_v2, },
  #if (!IS_ENABLED(CONFIG_VIDEO_QCOM_IRIS))
- 	{ .compatible = "qcom,sc7280-venus", .data = &sc7280_res, },
-+	{ .compatible = "qcom,sm6375-venus", .data = &sm6375_res, },
- 	{ .compatible = "qcom,sm8250-venus", .data = &sm8250_res, },
- #endif
- 	{ }
