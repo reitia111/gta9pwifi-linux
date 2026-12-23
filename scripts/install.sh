@@ -19,7 +19,10 @@ Usage: install.sh [options]
 Options:
   --accept-disclaimer     Acknowledge DISCLAIMER.md without prompting
   --vendor <vendor.img>   Stock vendor.img for firmware extraction
-  --modem  <NON-HLOS.bin> Stock modem image for firmware extraction
+  --modem  <modem.bin>    Stock modem.bin for firmware extraction
+  --non-hlos <NON-HLOS.bin> Stock NON-HLOS.bin for firmware extraction
+  --boot <boot.img>       Stock boot.img for ramdisk extraction
+  --vendor_boot <vendor_boot.img> Stock vendor_boot.img for ramdisk extraction
   --root-label <label>    Root partition filesystem label (default: DEBIAN_ROOT)
   --flash                 Flash built boot images to tablet via TWRP ADB (with confirmation)
   -h, --help              Show this help
@@ -31,6 +34,9 @@ while [ $# -gt 0 ]; do
     --accept-disclaimer) ACCEPT_DISCLAIMER=1; shift ;;
     --vendor)            VENDOR_IMG="$2"; shift 2 ;;
     --modem)             MODEM_IMG="$2"; shift 2 ;;
+    --non-hlos)          NON_HLOS_IMG="$2"; shift 2 ;;
+    --boot)              BOOT_IMG="$2"; shift 2 ;;
+    --vendor_boot)       VENDOR_BOOT_IMG="$2"; shift 2 ;;
     --root-label)        ROOT_LABEL="$2"; shift 2 ;;
     --flash)             FLASH=1; shift ;;
     -h|--help) usage; exit 0 ;;
@@ -53,10 +59,16 @@ if [ "$ACCEPT_DISCLAIMER" -ne 1 ]; then
   fi
 fi
 
-if [ -n "$VENDOR_IMG" ] && [ -n "$MODEM_IMG" ]; then
-  "$SCRIPT_DIR/extract-firmware.sh" --vendor "$VENDOR_IMG" --modem "$MODEM_IMG" --out "$REPO_DIR/out/firmware"
+if [ -n "$VENDOR_IMG" ] && [ -n "$MODEM_IMG" ] && [ -n "$NON_HLOS_IMG" ]; then
+  "$SCRIPT_DIR/extract-firmware.sh" --vendor "$VENDOR_IMG" --modem "$MODEM_IMG" --non-hlos "$NON_HLOS_IMG" --out "$REPO_DIR/out/firmware"
 else
-  echo "Skipping firmware extraction (--vendor / --modem not provided)."
+  echo "Skipping firmware extraction (--vendor / --modem / --non-hlos not provided)."
+fi
+
+if [ -n "$BOOT_IMG" ] && [ -n "$VENDOR_BOOT_IMG" ]; then
+  "$SCRIPT_DIR/extract-ramdisks.sh" --boot "$BOOT_IMG" --vendor-boot "$VENDOR_BOOT_IMG" --out "$REPO_DIR/out/ramdisks"
+else
+  echo "Skipping ramdisk extraction (--boot / --vendor_boot not provided)."
 fi
 
 "$SCRIPT_DIR/build-kernel.sh" --out "$REPO_DIR/out"
@@ -65,14 +77,14 @@ fi
 if [ "$FLASH" -eq 1 ]; then
   command -v adb >/dev/null 2>&1 || { echo "adb not found in PATH" >&2; exit 1; }
   echo
-  echo "Ready to flash boot, init_boot, vendor_boot, dtbo, vbmeta via TWRP ADB."
+  echo "Ready to flash boot, vendor_boot, dtbo, vbmeta via TWRP ADB."
   adb devices -l
   read -rp "Type FLASH to write partitions to the connected tablet: " confirm
   if [ "$confirm" != "FLASH" ]; then
     echo "Flashing cancelled."
     exit 0
   fi
-  for part in boot init_boot vendor_boot; do
+  for part in boot vendor_boot; do
     adb push "$REPO_DIR/out/boot-images/${part}.img" "/tmp/${part}.img"
     adb shell "dd if=/tmp/${part}.img of=/dev/block/by-name/${part} bs=4M conv=fsync && rm -f /tmp/${part}.img"
   done

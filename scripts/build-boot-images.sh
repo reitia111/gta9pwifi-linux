@@ -63,6 +63,8 @@ echo "[1/4] Building initramfs..."
 mkdir -p "$WORK/initramfs"/{bin,dev,etc,lib,mnt,proc,root,sbin,sys,usr/bin,usr/sbin}
 cp "$REPO_DIR/boot/initramfs-init" "$WORK/initramfs/init"
 chmod +x "$WORK/initramfs/init"
+cp -r "$OUT_DIR/avb" "$WORK/initramfs"
+cp "$OUT_DIR/dpolicy" "$WORK/initramfs"
 if command -v busybox >/dev/null 2>&1; then
   cp "$(command -v busybox)" "$WORK/initramfs/bin/busybox"
   for cmd in sh ash mount umount mkdir mknod sleep cat grep ls switch_root blkid findfs; do
