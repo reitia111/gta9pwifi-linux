@@ -213,37 +213,52 @@ static int icnl9951r_unprepare(struct drm_panel *panel)
 	return 0;
 }
 
-static const struct drm_display_mode icnl9951r_mode = {
-	.clock = (1200 + 68 + 4 + 68) * (1920 + 1420 + 4 + 20) * 60 / 1000,
-	.hdisplay = 1200,
-	.hsync_start = 1200 + 68,
-	.hsync_end = 1200 + 68 + 4,
-	.htotal = 1200 + 68 + 4 + 68,
-	.vdisplay = 1920,
-	.vsync_start = 1920 + 1420,
-	.vsync_end = 1920 + 1420 + 4,
-	.vtotal = 1920 + 1420 + 4 + 20,
-	.width_mm = 147,
-	.height_mm = 236,
-	.type = DRM_MODE_TYPE_DRIVER | DRM_MODE_TYPE_PREFERRED,
+/*
+ * Stock drives the panel at 60 and 90 Hz with "dfps_immediate_porch_mode_vfp":
+ * the pixel clock stays fixed and only the vertical front porch changes.
+ * 90 Hz: vtotal 3364 * 60 / 90 = 2243 (rounded up), so vfp = 299 (89.99 Hz).
+ */
+#define ICNL9951R_CLOCK	((1200 + 68 + 4 + 68) * (1920 + 1420 + 4 + 20) * 60 / 1000)
+#define ICNL9951R_MODE(_vfp, _type) {				\
+	.clock = ICNL9951R_CLOCK,				\
+	.hdisplay = 1200,					\
+	.hsync_start = 1200 + 68,				\
+	.hsync_end = 1200 + 68 + 4,				\
+	.htotal = 1200 + 68 + 4 + 68,				\
+	.vdisplay = 1920,					\
+	.vsync_start = 1920 + (_vfp),				\
+	.vsync_end = 1920 + (_vfp) + 4,				\
+	.vtotal = 1920 + (_vfp) + 4 + 20,			\
+	.width_mm = 147,					\
+	.height_mm = 236,					\
+	.type = (_type),					\
+}
+
+/* 60 Hz stays preferred until 90 Hz has been checked on the tablet. */
+static const struct drm_display_mode icnl9951r_modes[] = {
+	ICNL9951R_MODE(1420, DRM_MODE_TYPE_DRIVER | DRM_MODE_TYPE_PREFERRED),
+	ICNL9951R_MODE(299, DRM_MODE_TYPE_DRIVER),
 };
 
 static int icnl9951r_get_modes(struct drm_panel *panel,
 			       struct drm_connector *connector)
 {
 	struct drm_display_mode *mode;
+	unsigned int i;
 
-	mode = drm_mode_duplicate(connector->dev, &icnl9951r_mode);
-	if (!mode)
-		return -ENOMEM;
+	for (i = 0; i < ARRAY_SIZE(icnl9951r_modes); i++) {
+		mode = drm_mode_duplicate(connector->dev, &icnl9951r_modes[i]);
+		if (!mode)
+			return -ENOMEM;
 
-	drm_mode_set_name(mode);
-	drm_mode_probed_add(connector, mode);
+		drm_mode_set_name(mode);
+		drm_mode_probed_add(connector, mode);
+	}
 
-	connector->display_info.width_mm = icnl9951r_mode.width_mm;
-	connector->display_info.height_mm = icnl9951r_mode.height_mm;
+	connector->display_info.width_mm = icnl9951r_modes[0].width_mm;
+	connector->display_info.height_mm = icnl9951r_modes[0].height_mm;
 
-	return 1;
+	return ARRAY_SIZE(icnl9951r_modes);
 }
 
 static int icnl9951r_write_bl(struct icnl9951r *ctx, u16 brightness)
