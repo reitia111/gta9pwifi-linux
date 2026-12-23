@@ -595,6 +595,17 @@ static int cts_plat_parse_dt(struct cts_platform_data *pdata,
     if (ret)
         cts_warn("Parse Y resolution from dt failed %d", ret);
 
+#ifdef CONFIG_CTS_ICTYPE_ICNL9951R
+    /*
+     * This chip reports positions in the panel's portrait direction. Device trees
+     * written with the long side first would put every touch in the wrong place.
+     */
+    if (pdata->res_x > pdata->res_y) {
+        cts_info("Resolution given as landscape, using portrait");
+        swap(pdata->res_x, pdata->res_y);
+    }
+#endif
+
     cts_info("  %-12s: %d", "Y resolution", pdata->res_y);
 
     if (of_property_read_u32(dev_node, "chipone,def-build-id", &pdata->build_id)) {

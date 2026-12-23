@@ -435,8 +435,8 @@
 		interrupts = <22 IRQ_TYPE_EDGE_FALLING>;
 		chipone,irq-gpio = <&tlmm 22 GPIO_ACTIVE_HIGH>;
 		chipone,rst-gpio = <&tlmm 21 GPIO_ACTIVE_HIGH>;
-		chipone,x-res = <1919>;
-		chipone,y-res = <1199>;
+		chipone,x-res = <1199>;
+		chipone,y-res = <1919>;
 	};
 };
 
