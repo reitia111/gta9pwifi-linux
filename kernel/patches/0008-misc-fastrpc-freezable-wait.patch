@@ -1,0 +1,19 @@
+misc: fastrpc: do not interrupt pending requests for system sleep
+
+--- a/drivers/misc/fastrpc.c	2026-12-23 00:10:14.803201329 -0500
++++ b/drivers/misc/fastrpc.c	2026-12-23 00:10:14.833799977 -0500
+@@ -1328,7 +1328,13 @@
+ 		if (!wait_for_completion_timeout(&ctx->work, 10 * HZ))
+ 			err = -ETIMEDOUT;
+ 	} else {
+-		err = wait_for_completion_interruptible(&ctx->work);
++		/*
++		 * Stay in this wait across system sleep. Waking the task to freeze it
++		 * restarts the ioctl, which sends the request twice and crashes the
++		 * sensor process on the DSP.
++		 */
++		err = wait_for_completion_state(&ctx->work,
++						TASK_INTERRUPTIBLE | TASK_FREEZABLE);
+ 	}
+ 
+ 	return err;
