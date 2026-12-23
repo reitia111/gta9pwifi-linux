@@ -1177,3 +1177,44 @@
 &xo_board_clk {
 	clock-frequency = <19200000>;
 };
+
+/* Core speed and power values from the stock device tree. The scheduler uses them to choose between fast and efficient cores. */
+&cpu0 {
+	capacity-dmips-mhz = <1024>;
+	dynamic-power-coefficient = <100>;
+};
+
+&cpu1 {
+	capacity-dmips-mhz = <1024>;
+	dynamic-power-coefficient = <100>;
+};
+
+&cpu2 {
+	capacity-dmips-mhz = <1024>;
+	dynamic-power-coefficient = <100>;
+};
+
+&cpu3 {
+	capacity-dmips-mhz = <1024>;
+	dynamic-power-coefficient = <100>;
+};
+
+&cpu4 {
+	capacity-dmips-mhz = <1024>;
+	dynamic-power-coefficient = <100>;
+};
+
+&cpu5 {
+	capacity-dmips-mhz = <1024>;
+	dynamic-power-coefficient = <100>;
+};
+
+&cpu6 {
+	capacity-dmips-mhz = <1946>;
+	dynamic-power-coefficient = <520>;
+};
+
+&cpu7 {
+	capacity-dmips-mhz = <1946>;
+	dynamic-power-coefficient = <520>;
+};

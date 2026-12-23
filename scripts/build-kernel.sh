@@ -10,6 +10,7 @@ WORK_DIR="$REPO_DIR/work"
 OUT_DIR="$REPO_DIR/out"
 JOBS="$(nproc)"
 USE_LLVM=1
+CACHE=()
 
 usage() {
   cat << 'EOF'
@@ -61,6 +62,11 @@ cp "$REPO_DIR/dts/sm6375-samsung-gta9pwifi-empty.dtso" "$KSRC/arch/arm64/boot/dt
 MAKE_ARGS=( -C "$KSRC" "O=$KBUILD" ARCH=arm64 "-j${JOBS}" )
 if [ "$USE_LLVM" -eq 1 ]; then
   MAKE_ARGS+=( LLVM=1 )
+  # Reuse compiled files between builds. Set SCCACHE=0 to turn it off.
+  if [ "${SCCACHE:-1}" != 0 ] && command -v sccache >/dev/null 2>&1; then
+    CACHE=( "CC=sccache clang" )
+    MAKE_ARGS+=( "${CACHE[@]}" )
+  fi
 else
   MAKE_ARGS+=( CROSS_COMPILE=aarch64-linux-gnu- )
 fi
@@ -97,8 +103,8 @@ for drv in chipone_tddi focaltech_ft8203 fs1958 cw2217_battery panel_icnl9951r p
   rm -rf "$DRV_WORK"
   cp -r "$REPO_DIR/kernel/drivers/$drv" "$DRV_WORK"
   if [ "$USE_LLVM" -eq 1 ]; then
-    make -C "$KBUILD" M="$DRV_WORK" ARCH=arm64 LLVM=1 "-j${JOBS}" modules
-    make -C "$KBUILD" M="$DRV_WORK" ARCH=arm64 LLVM=1 INSTALL_MOD_PATH="$OUT_DIR/modules" modules_install
+    make -C "$KBUILD" M="$DRV_WORK" ARCH=arm64 LLVM=1 "${CACHE[@]}" "-j${JOBS}" modules
+    make -C "$KBUILD" M="$DRV_WORK" ARCH=arm64 LLVM=1 "${CACHE[@]}" INSTALL_MOD_PATH="$OUT_DIR/modules" modules_install
   else
     make -C "$KBUILD" M="$DRV_WORK" ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- "-j${JOBS}" modules
     make -C "$KBUILD" M="$DRV_WORK" ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- INSTALL_MOD_PATH="$OUT_DIR/modules" modules_install
