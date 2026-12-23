@@ -1,16 +1,35 @@
 // SPDX-License-Identifier: GPL-2.0
+/*
+ * Built-in analog mics: AMIC1 and AMIC3 through the WCD937x and SoundWire.
+ * Nodes added at run time are listed before existing ones, last one first, so
+ * the sound card sees: MultiMedia1 (device 0, speakers), MultiMedia3 (device 1,
+ * mics), the capture link, then the original link, moved to unused MultiMedia2.
+ * One front end cannot play and record at the same time with this driver.
+ */
 /dts-v1/;
 /plugin/;
 #include <dt-bindings/sound/qcom,q6afe.h>
+#include <dt-bindings/sound/qcom,q6asm.h>
 #include <dt-bindings/sound/qcom,q6dsp-lpass-ports.h>
 &{/sound} {
-	aux-devs = <&wcd937x>;
-	audio-routing = "TX DMIC0", "MIC BIAS1", "TX DMIC1", "MIC BIAS1",
-			"TX DMIC2", "MIC BIAS3", "TX DMIC3", "MIC BIAS3";
-	mic-dai-link {
-		link-name = "TX DMIC Capture";
-		codec { sound-dai = <&txmacro 0>; };
+	audio-routing = "AMIC1", "MIC BIAS1", "AMIC2", "MIC BIAS2", "AMIC3", "MIC BIAS3",
+			"TX SWR_INPUT0", "ADC1_OUTPUT", "TX SWR_INPUT4", "ADC2_OUTPUT";
+	mm1-dai-link {
+		link-name = "MultiMedia2";
+		cpu { sound-dai = <&q6asmdai MSM_FRONTEND_DAI_MULTIMEDIA2>; };
+	};
+	tab-mic-dai-link {
+		link-name = "WCD Capture";
+		codec { sound-dai = <&wcd937x 1>, <&swr0 0>, <&txmacro 0>; };
 		cpu { sound-dai = <&q6afedai TX_CODEC_DMA_TX_3>; };
 		platform { sound-dai = <&q6routing>; };
+	};
+	tab-mm3-dai-link {
+		link-name = "MultiMedia3";
+		cpu { sound-dai = <&q6asmdai MSM_FRONTEND_DAI_MULTIMEDIA3>; };
+	};
+	tab-mm1-dai-link {
+		link-name = "MultiMedia1";
+		cpu { sound-dai = <&q6asmdai MSM_FRONTEND_DAI_MULTIMEDIA1>; };
 	};
 };
