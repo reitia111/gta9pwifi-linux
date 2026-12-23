@@ -18,10 +18,8 @@ __pycache__/
 
 rootfs-mnt/
 stock/
+gta9p-diag-*.txt
 *.bin
-*.img
-*.tar.gz
-*.tar.xz
 *.zip
 *.jpg
 *.dts
