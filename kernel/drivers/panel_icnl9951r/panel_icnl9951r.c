@@ -9,6 +9,7 @@
 #include <linux/gpio/consumer.h>
 #include <linux/io.h>
 #include <linux/module.h>
+#include <linux/notifier.h>
 #include <linux/of.h>
 
 #include <drm/display/drm_dsc.h>
@@ -27,6 +28,14 @@
 #define DSI0_CLK_ENABLE_MASK	0x0000023f
 #define DSI0_STATUS_CMD_STUCK	0x00000003
 #define DSI0_FIFO_ERR_MASK	0x44440009
+
+/*
+ * The touch controller is part of the panel chip and loses its firmware on
+ * every panel reset. The touch driver listens here: 0 before the panel sleeps,
+ * 1 after it is running again.
+ */
+BLOCKING_NOTIFIER_HEAD(icnl9951r_notifier);
+EXPORT_SYMBOL_GPL(icnl9951r_notifier);
 
 struct icnl9951r {
 	struct drm_panel panel;
@@ -98,6 +107,7 @@ static void icnl9951r_reset(struct icnl9951r *ctx)
 static int icnl9951r_on(struct icnl9951r *ctx)
 {
 	struct mipi_dsi_multi_context dsi_ctx = { .dsi = ctx->dsi };
+	struct drm_dsc_picture_parameter_set pps;
 
 	ctx->dsi->mode_flags |= MIPI_DSI_MODE_LPM;
 
@@ -153,6 +163,14 @@ static int icnl9951r_on(struct icnl9951r *ctx)
 	mipi_dsi_msleep(&dsi_ctx, 10);
 	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, 0xac, 0x05);
 	mipi_dsi_msleep(&dsi_ctx, 1);
+
+	/*
+	 * The compression parameters in the sequence above describe 8-line
+	 * slices, but the encoder sends 40-line ones. Like the stock kernel,
+	 * send a picture parameter set that matches the encoder afterwards.
+	 */
+	drm_dsc_pps_payload_pack(&pps, &ctx->dsc);
+	mipi_dsi_picture_parameter_set_multi(&dsi_ctx, &pps);
 
 	return dsi_ctx.accum_err;
 }
@@ -292,6 +310,7 @@ static int icnl9951r_enable(struct drm_panel *panel)
 	if (ctx->brightness > 0)
 		icnl9951r_write_bl(ctx, ctx->brightness);
 
+	blocking_notifier_call_chain(&icnl9951r_notifier, 1, NULL);
 	return 0;
 }
 
@@ -299,6 +318,7 @@ static int icnl9951r_disable(struct drm_panel *panel)
 {
 	struct icnl9951r *ctx = to_icnl9951r(panel);
 
+	blocking_notifier_call_chain(&icnl9951r_notifier, 0, NULL);
 	ctx->enabled = false;
 	return 0;
 }

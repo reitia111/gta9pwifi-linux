@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: GPL-2.0
+# The upstream project shipped this driver without build rules, so "make modules" built nothing.
+# The tablet's controller is an ICNL9951R. The stock module uses the ICNL9951 message format and
+# loading sequence for it, not the ICNL9922C ones that cts_config.h falls back to.
+ccflags-y += -DCONFIG_CTS_IC_NAME_ICNL9951R
+obj-m += chipone_tddi.o
+chipone_tddi-y := cts_charger_detect.o cts_core.o cts_driver.o cts_earjack_detect.o \
+	cts_firmware.o cts_oem.o cts_platform.o cts_sfctrlv2.o cts_spi_flash.o cts_strerror.o \
+	cts_sysfs.o cts_tcs.o cts_test.o cts_tool.o

@@ -122,6 +122,22 @@ while [ "$i" -lt 16 ]; do
 done
 
 if [ -n "$FOUND" ]; then
+    # Count starts that never reached a working desktop; tab-boot-ok.service clears the count.
+    # After three, or with "tabhold" on the kernel command line, stop here with the USB rescue
+    # shell open and the system mounted on /newroot. "touch /run/go" continues the boot, but the
+    # display driver may have given up by then, so restart for a normal start. Restarting works
+    # because the count is cleared as soon as the pause begins.
+    TRIES_FILE=/newroot/var/lib/tab-boot-tries
+    TRIES="$(cat "$TRIES_FILE" 2>/dev/null)"
+    case "$TRIES" in ''|*[!0-9]*) TRIES=0 ;; esac
+    if [ "$TRIES" -ge 3 ] || grep -qw tabhold /proc/cmdline; then
+        rm -f "$TRIES_FILE"; sync
+        echo "=== PAUSED for the PC after failed starts. To try again, hold Power + Volume Down. ==="
+        echo "<6>gta9pwifi-initramfs: paused" > /dev/kmsg 2>/dev/null || true
+        while [ ! -e /run/go ]; do sleep 1; done
+    else
+        echo $((TRIES + 1)) > "$TRIES_FILE"; sync
+    fi
     echo "Found rootfs ($FOUND), switching root..."
     teardown_usb_gadget
     mount --move /dev /newroot/dev 2>/dev/null || mount -t devtmpfs devtmpfs /newroot/dev

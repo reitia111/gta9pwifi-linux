@@ -121,6 +121,68 @@ static void cts_resume_work_func(struct work_struct *work)
     cts_resume(cts_data);
 }
 
+#ifdef CONFIG_CTS_ICTYPE_ICNL9951R
+/* Provided by panel_icnl9951r: 0 before the panel sleeps, 1 once it runs again. */
+extern struct blocking_notifier_head icnl9951r_notifier;
+static struct blocking_notifier_head *cts_panel_chain;
+
+/*
+ * Set while the driver is stopped for a sleeping panel. The first "awake" event after boot has no
+ * matching sleep: the bootloader's panel state is kept, so the touch firmware is still running.
+ */
+static bool cts_panel_asleep;
+
+static int cts_panel_event(struct notifier_block *nb, unsigned long awake, void *data)
+{
+    struct chipone_ts_data *cts_data = g_cts_data;
+
+    if (!cts_data)
+        return NOTIFY_DONE;
+    if (awake) {
+        if (cts_panel_asleep) {
+            cts_panel_asleep = false;
+            /*
+             * Not on the driver's own queue: loading firmware can flush that queue, which
+             * would wait for this work forever.
+             */
+            queue_work(system_long_wq, &cts_data->ts_resume_work);
+        }
+    } else {
+        flush_work(&cts_data->ts_resume_work);
+        flush_delayed_work(&cts_data->fw_upgrade_work);
+        cts_suspend(cts_data);
+        cts_panel_asleep = true;
+    }
+    return NOTIFY_OK;
+}
+
+static struct notifier_block cts_panel_nb = {
+    .notifier_call = cts_panel_event,
+};
+
+static void cts_panel_register(void)
+{
+    cts_panel_chain = symbol_get(icnl9951r_notifier);
+    if (cts_panel_chain)
+        blocking_notifier_chain_register(cts_panel_chain, &cts_panel_nb);
+    else
+        cts_warn("No panel events, touch will stop after the screen sleeps");
+}
+
+static void cts_panel_unregister(void)
+{
+    if (!cts_panel_chain)
+        return;
+    blocking_notifier_chain_unregister(cts_panel_chain, &cts_panel_nb);
+    flush_work(&g_cts_data->ts_resume_work);
+    symbol_put(icnl9951r_notifier);
+    cts_panel_chain = NULL;
+}
+MODULE_SOFTDEP("pre: panel_icnl9951r");
+#else
+static void cts_panel_register(void) { }
+static void cts_panel_unregister(void) { }
+#endif
 #ifdef CFG_MTK_PANEL_NOTIFIER
 static int disp_notifier_callback(struct notifier_block *nb,
 				unsigned long value, void *v)
@@ -850,6 +912,8 @@ static int cts_driver_probe(struct spi_device *client)
 	}
 #endif
 
+    cts_panel_register();
+
     return 0;
 
 err_deinit_oem:
@@ -928,6 +992,8 @@ static void cts_driver_remove(struct spi_device *client)
     int ret = 0;
 
     cts_info("Remove");
+
+    cts_panel_unregister();
 
 #ifdef CONFIG_CTS_I2C_HOST
     cts_data = (struct chipone_ts_data *)i2c_get_clientdata(client);

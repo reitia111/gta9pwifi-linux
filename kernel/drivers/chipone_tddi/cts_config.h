@@ -14,6 +14,10 @@
 #define CONFIG_CTS_ICTYPE_ICNL9922C
 #elif defined(CONFIG_CTS_IC_NAME_ICNL9922)
 #define CONFIG_CTS_ICTYPE_ICNL9922
+#elif defined(CONFIG_CTS_IC_NAME_ICNL9951R)
+/* Same protocol and loading sequence as ICNL9951, with the smaller firmware file layout. */
+#define CONFIG_CTS_ICTYPE_ICNL9951
+#define CONFIG_CTS_ICTYPE_ICNL9951R
 #elif defined(CONFIG_CTS_IC_NAME_ICNL9951)
 #define CONFIG_CTS_ICTYPE_ICNL9951
 #else

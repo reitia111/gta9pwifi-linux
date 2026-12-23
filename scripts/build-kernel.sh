@@ -109,6 +109,8 @@ for drv in chipone_tddi focaltech_ft8203 fs1958 cw2217_battery panel_icnl9951r p
     make -C "$KBUILD" M="$DRV_WORK" ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- "-j${JOBS}" modules
     make -C "$KBUILD" M="$DRV_WORK" ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- INSTALL_MOD_PATH="$OUT_DIR/modules" modules_install
   fi
+  # A driver without build rules "succeeds" while building nothing, so check for the result.
+  ls "$DRV_WORK"/*.ko >/dev/null || { echo "ERROR: $drv produced no module" >&2; exit 1; }
 done
 
 echo "Kernel build complete:"

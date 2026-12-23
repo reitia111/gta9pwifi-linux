@@ -28,6 +28,11 @@ if [ ! -d "$GADGET_DIR" ]; then
     fi
 fi
 
+# The initramfs leaves its rescue address on usb0. NetworkManager would then treat the port as
+# managed by someone else and never bring up the shared connection.
+ip addr flush dev usb0 2>/dev/null || true
+ip link set usb0 down 2>/dev/null || true
+
 UDC="$(ls /sys/class/udc 2>/dev/null | head -n 1)"
 if [ -n "$UDC" ] && [ -z "$(cat "$GADGET_DIR/UDC" 2>/dev/null)" ]; then
     echo "$UDC" > "$GADGET_DIR/UDC"

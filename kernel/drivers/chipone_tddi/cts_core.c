@@ -1143,6 +1143,21 @@ const static struct cts_device_hwdata cts_device_hwdatas[] = {
 
         .sfctrl = &icnl9951_sfctrl,
         .enable_access_ddi_reg = icnl9916_set_access_ddi_reg,
+    },
+
+    /* Values read from the stock X210XXU2CXE6 driver. */
+    {
+        .name = "ICNL9951R",
+        .hwid = CTS_DEV_HWID_ICNL9951R,
+        .fwid = CTS_DEV_FWID_ICNL9951R,
+        .num_row = 36,
+        .num_col = 22,
+        .sram_size = 128 * 1024,
+
+        .program_addr_width = 3,
+
+        .sfctrl = &icnl9951_sfctrl,
+        .enable_access_ddi_reg = icnl9916_set_access_ddi_reg,
     }
 };
 
