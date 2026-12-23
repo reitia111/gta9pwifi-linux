@@ -13,6 +13,7 @@ BUSYBOX_BIN=""
 HEADER_VER="4"
 AVB_KEY=""
 EXTRA_CMDLINE=""
+IGNORE_UNUSED="clk_ignore_unused pd_ignore_unused "
 MKBOOTIMG_BIN="${MKBOOTIMG_BIN:-mkbootimg}"
 UNPACK_BIN="${UNPACK_BIN:-unpack_bootimg}"
 AVBTOOL_BIN="${AVBTOOL_BIN:-avbtool}"
@@ -31,6 +32,7 @@ Options:
   --header-version <v>   Android boot header version: 4 (default) or 3 (One UI 7, no init_boot)
   --avb-key <pem>        RSA4096 PEM key for AVB signing (auto-generated in --out if omitted)
   --extra-cmdline <s>    Words to add to the kernel command line, such as tabhold
+  --drop-unused          Let the kernel turn off clocks and power domains that no driver uses
   -h, --help             Show this help
 EOF
 }
@@ -46,6 +48,7 @@ while [ $# -gt 0 ]; do
     --header-version) HEADER_VER="$2"; shift 2 ;;
     --avb-key)        AVB_KEY="$2"; shift 2 ;;
     --extra-cmdline)  EXTRA_CMDLINE=" $2"; shift 2 ;;
+    --drop-unused)    IGNORE_UNUSED=""; shift ;;
     -h|--help) usage; exit 0 ;;
     *) echo "Unknown argument: $1" >&2; usage; exit 1 ;;
   esac
@@ -189,7 +192,7 @@ VB_ARGS=(
   --ramdisk_offset 0x02000000
   --tags_offset 0x01e00000
   --dtb_offset 0x01f00000
-  --vendor_cmdline "console=null console=tty0 fbcon=font:TER16x32 arm-smmu.disable_bypass=0 clk_ignore_unused pd_ignore_unused loglevel=7 bootconfig root=LABEL=${ROOT_LABEL} rw${EXTRA_CMDLINE}"
+  --vendor_cmdline "console=null console=tty0 fbcon=font:TER16x32 arm-smmu.disable_bypass=0 ${IGNORE_UNUSED}loglevel=7 bootconfig root=LABEL=${ROOT_LABEL} rw${EXTRA_CMDLINE}"
   --dtb "$DTB"
   --vendor_ramdisk "$WORK/vendor_ramdisk00"
   --vendor_boot "$OUT_DIR/vendor_boot.img"
