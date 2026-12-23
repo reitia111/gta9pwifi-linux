@@ -2,6 +2,7 @@
 
 #define LOG_TAG                    "TCS"
 
+#include "cts_touch_9951r.h"
 #include "cts_config.h"
 #include "cts_firmware.h"
 #include "cts_platform.h"
@@ -1199,6 +1200,28 @@ int cts_tcs_get_touchinfo(struct cts_device *cts_dev,
     }
 #endif
     memcpy(touch_info, cts_dev->int_data, sizeof(*touch_info));
+
+#ifdef CONFIG_CTS_ICTYPE_ICNL9951R
+    /* While suspended the same bytes carry a gesture, which is passed on unchanged. */
+    if (!cts_dev->rtdata.suspended) {
+        unsigned int i, id, event, x, y, pressure;
+
+        touch_info->num_msg = min_t(unsigned int, CFG_CTS_MAX_TOUCH_NUM,
+                cts_9951r_finger_count(cts_dev->int_data));
+        memset(touch_info->msgs, 0, sizeof(touch_info->msgs));
+        for (i = 0; i < touch_info->num_msg; i++) {
+            cts_9951r_finger(cts_dev->int_data, i, &id, &event, &x, &y, &pressure);
+            /* An id outside the slot range would be written to another finger's slot. */
+            if (id >= CFG_CTS_MAX_TOUCH_NUM)
+                event = CTS_DEVICE_TOUCH_EVENT_UP;
+            touch_info->msgs[i].id = id;
+            touch_info->msgs[i].event = event;
+            touch_info->msgs[i].x = cpu_to_le16(x);
+            touch_info->msgs[i].y = cpu_to_le16(y);
+            touch_info->msgs[i].pressure = pressure;
+        }
+    }
+#endif
 
 #ifdef CFG_CTS_HEARTBEAT_MECHANISM
     if (unlikely((touch_info->debug_msg.reset_flag & 0xFFFFFF) != 0xFFFFFF
