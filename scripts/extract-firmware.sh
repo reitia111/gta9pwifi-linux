@@ -2,15 +2,16 @@
 set -euo pipefail
 
 # Extract proprietary firmware blobs for Samsung Galaxy Tab A9+ Wi-Fi (SM-X210)
-# from the user's own stock vendor.img and modem (NON-HLOS.bin) images.
+# from the user's own stock vendor.img, modem (modem.bin), and NON-HLOS (NON-HLOS.bin) images.
 
 usage() {
   cat << 'EOF'
-Usage: extract-firmware.sh --vendor <vendor.img> --modem <NON-HLOS.bin> --out <firmware_dir>
+Usage: extract-firmware.sh --vendor <vendor.img> --modem <modem.bin> --non-hlos <NON-HLOS.bin> --out <firmware_dir>
 
 Options:
   --vendor <path>   Path to stock vendor.img (EROFS or ext4)
-  --modem  <path>   Path to stock modem image (NON-HLOS.bin / FAT32)
+  --modem  <path>   Path to stock modem image (modem.bin / FAT32)
+  --non-hlos <path> Path to stock NON-HLOS image (NON-HLOS.bin / FAT32)
   --out    <dir>    Target firmware directory (e.g. /mnt/rootfs/lib/firmware)
   -h, --help        Show this help
 EOF
