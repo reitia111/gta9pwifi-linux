@@ -1,0 +1,16 @@
+// SPDX-License-Identifier: GPL-2.0
+/dts-v1/;
+/plugin/;
+#include <dt-bindings/sound/qcom,q6afe.h>
+#include <dt-bindings/sound/qcom,q6dsp-lpass-ports.h>
+&{/sound} {
+	aux-devs = <&wcd937x>;
+	audio-routing = "TX DMIC0", "MIC BIAS1", "TX DMIC1", "MIC BIAS1",
+			"TX DMIC2", "MIC BIAS3", "TX DMIC3", "MIC BIAS3";
+	mic-dai-link {
+		link-name = "TX DMIC Capture";
+		codec { sound-dai = <&txmacro 0>; };
+		cpu { sound-dai = <&q6afedai TX_CODEC_DMA_TX_3>; };
+		platform { sound-dai = <&q6routing>; };
+	};
+};

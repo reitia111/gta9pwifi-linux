@@ -1,0 +1,24 @@
+ASoC: qcom: q6afe: fail rejected hardware votes without waiting for a timeout
+
+--- a/sound/soc/qcom/qdsp6/q6afe.c	2026-12-23 00:22:05.783490477 -0500
++++ b/sound/soc/qcom/qdsp6/q6afe.c	2026-12-23 00:22:05.835539796 -0500
+@@ -1082,6 +1082,19 @@
+ 				wake_up(&afe->wait);
+ 			}
+ 			break;
++		case AFE_CMD_REMOTE_LPASS_CORE_HW_VOTE_REQUEST:
++			/*
++			 * Some firmware rejects votes for blocks it does not have.
++			 * Fail at once: the caller holds the clock prepare lock.
++			 */
++			if (res->status) {
++				afe->result.status = res->status;
++				afe->result.opcode = AFE_CMD_RSP_REMOTE_LPASS_CORE_HW_VOTE_REQUEST;
++				wake_up(&afe->wait);
++			}
++			break;
++		case AFE_CMD_REMOTE_LPASS_CORE_HW_DEVOTE_REQUEST:
++			break;
+ 		default:
+ 			dev_err(afe->dev, "Unknown cmd 0x%x\n",	res->opcode);
+ 			break;

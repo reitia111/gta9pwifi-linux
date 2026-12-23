@@ -1,0 +1,15 @@
+ASoC: codecs: lpass-va-macro: accept LPASS codec v2.2 (SM6375)
+
+--- a/sound/soc/codecs/lpass-va-macro.c	2026-12-23 00:22:05.792490666 -0500
++++ b/sound/soc/codecs/lpass-va-macro.c	2026-12-23 00:22:05.836508601 -0500
+@@ -1508,6 +1508,10 @@
+ 		case 0:
+ 			version = LPASS_CODEC_VERSION_2_0;
+ 			break;
++		case 1:
++		case 2: /* SM6375, same register layout as v2.1 */
++			version = LPASS_CODEC_VERSION_2_1;
++			break;
+ 		case 5:
+ 			version = LPASS_CODEC_VERSION_2_5;
+ 			break;
