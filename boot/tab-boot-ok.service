@@ -1,10 +1,10 @@
 [Unit]
 Description=Record that the desktop started
-After=phosh.service
+After=cosmic-tablet.service
 
 [Service]
 Type=oneshot
-ExecStart=/bin/sh -c 'sleep 30; systemctl is-active --quiet phosh && pgrep -x phosh >/dev/null && rm -f /var/lib/tab-boot-tries || true'
+ExecStart=/bin/sh -c 'sleep 30; systemctl is-active --quiet cosmic-tablet && pgrep -x cosmic-comp >/dev/null && rm -f /var/lib/tab-boot-tries || true'
 
 [Install]
 WantedBy=graphical.target
