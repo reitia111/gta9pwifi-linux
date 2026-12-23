@@ -1,0 +1,17 @@
+clk: qcom: alpha-pll: honour legacy FSM mode for Trion and Lucid PLLs
+
+GPLL11 on SM6375 never locks without this bit, so the video codec has no clock.
+
+--- a/drivers/clk/qcom/clk-alpha-pll.c	2026-12-22 23:58:58.759187815 -0500
++++ b/drivers/clk/qcom/clk-alpha-pll.c	2026-12-22 23:58:58.769006848 -0500
+@@ -1746,6 +1746,10 @@
+ 	clk_alpha_pll_write_config(regmap, PLL_TEST_CTL_U1(pll),
+ 					config->test_ctl_hi1_val);
+ 
++	if (pll->flags & SUPPORTS_FSM_LEGACY_MODE)
++		regmap_update_bits(regmap, PLL_MODE(pll), PLL_FSM_LEGACY_MODE,
++				   PLL_FSM_LEGACY_MODE);
++
+ 	regmap_update_bits(regmap, PLL_MODE(pll), PLL_UPDATE_BYPASS,
+ 			   PLL_UPDATE_BYPASS);
+ 

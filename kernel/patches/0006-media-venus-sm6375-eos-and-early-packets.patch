@@ -1,0 +1,66 @@
+media: venus: fix end of stream and early packet loss on SM6375
+
+Send the end-of-stream flag with a real buffer, as the vendor driver does. The
+AR50_LITE firmware crashes on the fake address for H.264. Also wait for the
+header in G_FMT, because FFmpeg drops packets when it fails.
+
+diff --color -ruN orig/core.c new/core.c
+--- a/drivers/media/platform/qcom/venus/core.c
++++ b/drivers/media/platform/qcom/venus/core.c
+@@ -483,6 +483,12 @@
+ 
+ 	dma_set_max_seg_size(dev, UINT_MAX);
+ 
++	/* Some AR50_LITE firmware reads the buffer that carries the EOS flag */
++	if (!dmam_alloc_coherent(dev, SZ_4K, &core->eos_addr, GFP_KERNEL)) {
++		ret = -ENOMEM;
++		goto err_unresv_iova_region;
++	}
++
+ 	INIT_LIST_HEAD(&core->instances);
+ 	mutex_init(&core->lock);
+ 	INIT_DELAYED_WORK(&core->work, venus_sys_error_handler);
+diff --color -ruN orig/core.h new/core.h
+--- a/drivers/media/platform/qcom/venus/core.h
++++ b/drivers/media/platform/qcom/venus/core.h
+@@ -237,6 +237,7 @@
+ 	unsigned int error;
+ 	unsigned long sys_error;
+ 	wait_queue_head_t sys_err_done;
++	dma_addr_t eos_addr;
+ 	const struct hfi_core_ops *core_ops;
+ 	const struct venus_pm_ops *pm_ops;
+ 	struct mutex pm_lock;
+diff --color -ruN orig/vdec.c new/vdec.c
+--- a/drivers/media/platform/qcom/venus/vdec.c
++++ b/drivers/media/platform/qcom/venus/vdec.c
+@@ -250,9 +250,16 @@
+ {
+ 	int ret;
+ 
++	/*
++	 * Once input is streaming, give the firmware time to parse the header.
++	 * FFmpeg drops the packet it holds when this fails while all of its
++	 * input buffers are queued, so the decoder would lose frames.
++	 */
+ 	if (inst->subscriptions & V4L2_EVENT_SOURCE_CHANGE &&
+ 	    inst->codec_state == VENUS_DEC_STATE_INIT &&
+-	    !inst->reconfig)
++	    !(inst->streamon_out &&
++	      wait_event_timeout(inst->reconf_wait, inst->reconfig,
++				 msecs_to_jiffies(100))))
+ 		return -EINVAL;
+ 
+ 	if (inst->subscriptions & V4L2_EVENT_SOURCE_CHANGE)
+@@ -577,7 +584,10 @@
+ 		if (IS_IRIS2(inst->core) && is_fw_rev_or_older(inst->core, 1, 0, 87))
+ 			fdata.device_addr = 0;
+ 		else
+-			fdata.device_addr = 0xdeadb000;
++			fdata.device_addr = inst->core->eos_addr;
++
++		if (fdata.device_addr)
++			fdata.alloc_len = SZ_4K;
+ 
+ 		ret = hfi_session_process_buf(inst, &fdata);
+ 
