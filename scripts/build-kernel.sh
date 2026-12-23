@@ -78,7 +78,7 @@ make "${MAKE_ARGS[@]}" DTC_FLAGS=-@ Image modules \
 DTB_OUT="$KBUILD/arch/arm64/boot/dts/qcom/sm6375-samsung-gta9pwifi.dtb"
 DTB_FT8203_OUT="$KBUILD/arch/arm64/boot/dts/qcom/sm6375-samsung-gta9pwifi-ft8203.dtb"
 for dtb_file in "$DTB_OUT" "$DTB_FT8203_OUT"; do
-  if ! strings "$dtb_file" | grep -q "__symbols__"; then
+  if ! grep -aq "__symbols__" "$dtb_file"; then
     echo "ERROR: Built DTB $dtb_file is missing __symbols__! Samsung ABL requires DTC_FLAGS=-@." >&2
     exit 1
   fi
