@@ -80,7 +80,7 @@ i=0
 while [ "$i" -lt 16 ]; do
     # 1) Direct labeled partition (findfs) or direct UFS/microSD partition fallback
     FINDFS_DEV="$(busybox findfs LABEL=DEBIAN_ROOT 2>/dev/null | head -n 1)"
-    for DEV in $FINDFS_DEV /dev/sda35 /dev/mmcblk0p1 /dev/mmcblk0p2 /dev/mmcblk1p1; do
+    for DEV in $FINDFS_DEV /dev/mmcblk0p1 /dev/mmcblk0p2 /dev/mmcblk1p1; do
         [ -b "$DEV" ] || continue
         if mount -t ext4 -o rw "$DEV" /newroot 2>/dev/null; then
             if [ -x /newroot/sbin/init ] || [ -L /newroot/sbin/init ]; then
