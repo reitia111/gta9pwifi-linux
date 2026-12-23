@@ -792,8 +792,8 @@
 		venus_opp_table: opp-table {
 			compatible = "operating-points-v2";
 
-			opp-133333333 {
-				opp-hz = /bits/ 64 <133333333>;
+			opp-133000000 {
+				opp-hz = /bits/ 64 <133000000>;
 				required-opps = <&rpmpd_opp_low_svs>;
 			};
 
