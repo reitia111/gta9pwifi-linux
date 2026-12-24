@@ -57,7 +57,7 @@ if command -v dump.erofs >/dev/null 2>&1; then
     if dump.erofs --ls --path="$path" "$VENDOR_IMG" >/dev/null 2>&1; then
       while read -r _ _ name; do
         case "$name" in
-          adsp.*|a615_zap.*|wlanmdsp.mbn|adspr.jsn|adsps.jsn|adspua.jsn|focaltech_ft8203_fw_*.bin)
+          adsp.*|a615_zap.*|wlanmdsp.mbn|adspr.jsn|adsps.jsn|adspua.jsn|chipone_icnl9951r_fw_*.bin|focaltech_ft8203_fw_*.bin)
             dump.erofs --cat --path="$path/$name" "$VENDOR_IMG" > "$GTA9P_FW/$name"
             ;;
           bdwlan*|board.bin)
@@ -84,7 +84,7 @@ if command -v mcopy >/dev/null 2>&1; then
     -exec cp -v {} "$GTA9P_FW/" \;
   mkdir -p "$WORK/non_hlos_extract"
   mcopy -i "$NON_HLOS_IMG" -s ::/image/* "$WORK/non_hlos_extract/" 2>/dev/null || true
-  find "$WORK/non_hlos_extract" -type f \( -name "modem.*" \) \
+  find "$WORK/non_hlos_extract" -type f \( -name "modem.*" -o -name "modemr.jsn" -o -name "modemuw.jsn" -o -name "wlanmdsp.mbn" -o -name "adsp.*" -o -name "a615_zap.*" \) \
     -exec cp -v {} "$GTA9P_FW/" \;
 else
   mkdir -p "$WORK/modem"
@@ -94,7 +94,7 @@ else
   umount "$WORK/modem"
   mkdir -p "$WORK/non_hlos"
   mount -o ro,loop "$NON_HLOS_IMG" "$WORK/non_hlos"
-  find "$WORK/non_hlos" -type f \( -name "modem.*" \) \
+  find "$WORK/non_hlos" -type f \( -name "modem.*" -o -name "modemr.jsn" -o -name "modemuw.jsn" -o -name "wlanmdsp.mbn" -o -name "adsp.*" -o -name "a615_zap.*" \) \
     -exec cp -v {} "$GTA9P_FW/" \;
   umount "$WORK/non_hlos"
 fi
