@@ -4,11 +4,11 @@
 
 > **Important:** This branch is modified to work on devices which previously ran stock OneUI 7 (A16), main branch was developed on top of OneUI 6 (A15).
 
-Firmware files are relocated, init_boot is not used in the boot chain.
-This boot.img contains the custom initramfs that is responsible for booting the kernel, and part of the stock boot cmdline is copied.
-The vendor_boot.img also contains a combination of the stock and this repo's cmdline.
+> Firmware files are relocated, init_boot is not used in the boot chain. This boot.img contains the custom initramfs that is responsible for booting the kernel, and part of the stock boot cmdline is copied. The vendor_boot.img also contains a combination of the stock and this repo's cmdline.
 
+> Working so far: display out, wifi, bluetooth (input devices like kb/mouse working thanks to CONFIG_UHID=y), usb networking/telnet/picocom
 
+> WIP: touchscreen (tablet usable with mouse and osk/bluetooth kb), audio in/out
 
 A reproducible mainline **Linux 7.3.8 (`arm64`)** port for the **Samsung Galaxy Tab A9+ Wi-Fi (`SM-X210` / `SM-X210R`, Qualcomm SM6375)** with native **SM6375 DPU 6.9 / DSI0 DRM/KMS** display, Adreno 619 GPU acceleration, touchscreen, Wi-Fi, quad speakers, battery fuel gauge, USB-C gadget networking, **multiple desktop environment choices** (`gnome`, `plasma`, `phosh`, `xfce`, `mango`, `none`), and a one-command hardware diagnostic tool (`gta9p-diag`).
 
@@ -63,26 +63,29 @@ gta9pwifi-linux/
 1. **Read [`DISCLAIMER.md`](DISCLAIMER.md).**
 2. **Extract proprietary firmware from your own tablet's stock images** (including `focaltech_ft8203_fw_*.bin` for SM-X210R):
    ```bash
-   ./scripts/extract-firmware.sh --vendor /path/to/vendor.img --modem /path/to/NON-HLOS.bin --out ./firmware
+   ./scripts/extract-firmware.sh --vendor /path/to/vendor.img --modem /path/to/modem.bin --non-hlos /path/to/NON-HLOS.bin --out ./firmware
    ```
-3. **Build kernel, modules, and both DTBs (`icnl9951r` + `ft8203`):**
+3. **Extract proprietary files from boot.img ramdisk and whole vendor_ramdisk from vendor_boot.img**
+   ./scripts/extract-ramdisk.sh --boot /path/to/boot.img --vendor_boot /path/to/vendor_boot.img --out ./ramdisk
+
+4. **Build kernel, modules, and both DTBs (`icnl9951r` + `ft8203`):**
    ```bash
    ./scripts/build-kernel.sh --out ./out
    ```
-4. **Build boot images:**
+5. **Build boot images:**
    ```bash
-   # Standard SM-X210 (ICNL9951R, One UI 6 / header v4):
+   # Standard SM-X210 (ICNL9951R, if on One UI 6 pass --header-version 4 for header v4):
    ./scripts/build-boot-images.sh --kernel-out ./out --out ./out/boot-images --panel icnl9951r
 
-   # SM-X210R / FT8203 (pass --header-version 3 on One UI 7 with no init_boot partition):
+   # SM-X210R / FT8203 (default --header-version 3 on One UI 7 with no init_boot partition):
    ./scripts/build-boot-images.sh --kernel-out ./out --out ./out/boot-images --panel ft8203 --busybox /path/to/busybox-aarch64
    ```
-5. **Install hardware base + your choice of desktop environment on the tablet:**
+6. **Install hardware base + your choice of desktop environment on the tablet:**
    ```bash
    # Choices: gnome | plasma | phosh | xfce | mango | none
    sudo ./scripts/install-desktop.sh --distro debian --de gnome --panel auto --user aurora
    ```
-6. **Run diagnostics (especially if testing SM-X210R / FT8203):**
+7. **Run diagnostics (especially if testing SM-X210R / FT8203):**
    ```bash
    sudo gta9p-diag
    ```

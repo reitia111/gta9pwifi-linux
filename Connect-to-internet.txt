@@ -1,10 +1,11 @@
-# Connect to internet
+# Connect to internet - useful immediately after installation to get internet access if network-manager doesn't work ootb.
+# Share the host PC's internet via cable to allow upgrades and installing new packages etc.
 
 ## On host:
 ip -br addr
-sudo ip address add 172.16.42.2/24 dev enp0s20f0u7
-ip -4 addr show dev enp0s20f0u7
-USB_IF=enp0s20f0u7
+sudo ip address add 172.16.42.2/24 dev <device name found with cmd above>
+ip -4 addr show dev <device name>
+USB_IF=<device name>
 WAN_IF=$(ip -4 route get 1.1.1.1 | sed -n 's/.* dev \([^ ]*\).*/\1/p' | head -n1)
 echo "USB=$USB_IF WAN=$WAN_IF"
 sudo sysctl -w net.ipv4.ip_forward=1
@@ -14,11 +15,11 @@ sudo iptables -A FORWARD -i "$WAN_IF" -o "$USB_IF" -d 172.16.42.0/24 -m conntrac
 ping -c 3 172.16.42.1
 
 ## On tablet:
-sudo date -u -s '2026-12-21 HH:MM:SS'
+sudo date -u -s 'YYYY-MM-DD HH:MM:SS'
 ip -br addr
 ip route
-sudo ip link set usb0 up
-sudo ip address replace 172.16.42.1/24 dev usb0
-sudo ip route replace default via 172.16.42.2 dev usb0
+sudo ip link set <device name found with cmd above> up
+sudo ip address replace 172.16.42.1/24 dev <device name>
+sudo ip route replace default via 172.16.42.2 dev <device name>
 ping -c 3 172.16.42.2
 ping -c 3 1.1.1.1
