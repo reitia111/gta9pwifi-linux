@@ -231,12 +231,12 @@ install_de_plasma() {
 }
 
 install_de_phosh() {
-  echo "[3/3] Installing Phosh + Phoc + Squeekboard..."
+  echo "[3/3] Installing Phosh + Phoc + Stevia..."
   case "$DISTRO" in
-    debian|ubuntu) pkg_install phosh phosh-core phoc squeekboard ;;
-    arch)          pkg_install phosh phoc squeekboard ;;
-    fedora)        pkg_install phosh phoc squeekboard ;;
-    alpine)        pkg_install phosh phoc squeekboard ;;
+    debian|ubuntu) pkg_install phosh phosh-core phoc phosh-osk-stevia ;;
+    arch)          pkg_install phosh phoc phosh-osk-stevia ;;
+    fedora)        pkg_install phosh phoc phosh-osk-stevia ;;
+    alpine)        pkg_install phosh phoc phosh-osk-stevia ;;
   esac
   systemctl enable phosh 2>/dev/null || true
 }
@@ -258,10 +258,10 @@ install_de_mango() {
     debian|ubuntu)
       pkg_install \
         git meson ninja-build pkg-config gcc g++ wayland-protocols \
-        libwlroots-0.18-dev libwayland-dev libinput-dev libxkbcommon-dev \
-        libpixman-1-dev libdrm-dev libscenefx-dev libpcre2-dev \
+        libwlroots-0.20-dev libwayland-dev libinput-dev libxkbcommon-dev \
+        libpixman-1-dev libdrm-dev libscenefx-0.5-dev libpcre2-dev \
         waybar fuzzel swaybg sddm fonts-font-awesome fonts-dejavu-core \
-        network-manager-gnome grim
+        network-manager-applet nm-connection-editor grim
       ;;
     arch)
       pkg_install \
