@@ -6,9 +6,9 @@
 
 > Firmware files are relocated, init_boot is not used in the boot chain. This boot.img contains the custom initramfs that is responsible for booting the kernel, and part of the stock boot cmdline is copied. The vendor_boot.img also contains a combination of the stock and this repo's cmdline.
 
-> Working so far: display out, wifi, bluetooth (input devices like kb/mouse working thanks to CONFIG_UHID=y), usb networking/telnet/picocom
+> Working so far: display out(partial, gets garbled when turning the screen off and on), wifi, bluetooth (input devices like kb/mouse working thanks to CONFIG_UHID=y), quad speakers (audio out), usb networking/telnet/picocom
 
-> WIP: touchscreen (tablet usable with mouse and osk/bluetooth kb), audio in/out
+> WIP: touchscreen (tablet usable with mouse and osk/bluetooth kb), audio in
 
 A reproducible mainline **Linux 7.3.8 (`arm64`)** port for the **Samsung Galaxy Tab A9+ Wi-Fi (`SM-X210` / `SM-X210R`, Qualcomm SM6375)** with native **SM6375 DPU 6.9 / DSI0 DRM/KMS** display, Adreno 619 GPU acceleration, touchscreen, Wi-Fi, quad speakers, battery fuel gauge, USB-C gadget networking, **multiple desktop environment choices** (`gnome`, `plasma`, `phosh`, `xfce`, `mango`, `none`), and a one-command hardware diagnostic tool (`gta9p-diag`).
 
