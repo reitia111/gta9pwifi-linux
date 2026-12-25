@@ -1,0 +1,50 @@
+--- a/net/qrtr/smd.c
++++ b/net/qrtr/smd.c
+@@ -6,6 +6,8 @@
+ 
+ #include <linux/module.h>
+ #include <linux/skbuff.h>
++#include <linux/suspend.h>
++#include <linux/unaligned.h>
+ #include <linux/rpmsg.h>
+ 
+ #include "qrtr.h"
+@@ -16,6 +18,26 @@
+ 	struct device *dev;
+ };
+ 
++/*
++ * The magnetic cover is a sensor behind the audio DSP, so its events arrive as
++ * QRTR messages, which do not end s2idle. Look for the "cover opened" event in
++ * the protobuf message of the sensor service: message id 770 (fixed32), time
++ * stamp (fixed64), payload with field 1 = 0. Closing it must not wake anything.
++ */
++static bool qcom_smd_qrtr_cover_opened(const u8 *d, int len)
++{
++	int i;
++
++	for (i = 0; i + 18 <= len; i++) {
++		if (d[i] == 0x0d && get_unaligned_le32(d + i + 1) == 770 &&
++		    d[i + 5] == 0x11 && d[i + 14] == 0x1a && d[i + 15] >= 2 &&
++		    d[i + 16] == 0x08 && d[i + 17] == 0)
++			return true;
++	}
++
++	return false;
++}
++
+ /* from smd to qrtr */
+ static int qcom_smd_qrtr_callback(struct rpmsg_device *rpdev,
+ 				  void *data, int len, void *priv, u32 addr)
+@@ -33,6 +55,11 @@
+ 		rc = 0;
+ 	}
+ 
++	if (qcom_smd_qrtr_cover_opened(data, len)) {
++		dev_dbg(qdev->dev, "cover opened\n");
++		pm_system_wakeup();
++	}
++
+ 	return rc;
+ }
+ 

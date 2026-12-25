@@ -1,0 +1,68 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
+/*
+ * CPU bandwidth monitor in the memory controller, a BWMON v4. The stock device
+ * tree has it at 0x4520300 with its global registers at 0x4520200 + 0x100, the
+ * layout that the mainline driver calls sdm845, and with a 64 kB count unit.
+ * The levels are the memory clocks of the stock OPP table times 4 bytes.
+ */
+&soc {
+	#address-cells = <2>;
+	#size-cells = <2>;
+
+	pmu@4520300 {
+		compatible = "qcom,sm6375-cpu-bwmon", "qcom,sdm845-bwmon";
+		reg = <0x0 0x04520300 0x0 0x300>;
+		interrupts = <GIC_SPI 421 IRQ_TYPE_LEVEL_HIGH>;
+		interconnects = <&bimc MASTER_AMPSS_M0 RPM_ACTIVE_TAG
+				 &bimc SLAVE_EBI RPM_ACTIVE_TAG>;
+		operating-points-v2 = <&cpu_bwmon_opp_table>;
+
+		cpu_bwmon_opp_table: opp-table {
+			compatible = "operating-points-v2";
+
+			opp-0 {
+				opp-peak-kBps = <800000>;
+			};
+
+			opp-1 {
+				opp-peak-kBps = <1200000>;
+			};
+
+			opp-2 {
+				opp-peak-kBps = <1804000>;
+			};
+
+			opp-3 {
+				opp-peak-kBps = <2188000>;
+			};
+
+			opp-4 {
+				opp-peak-kBps = <2724000>;
+			};
+
+			opp-5 {
+				opp-peak-kBps = <3072000>;
+			};
+
+			opp-6 {
+				opp-peak-kBps = <4068000>;
+			};
+
+			opp-7 {
+				opp-peak-kBps = <5412000>;
+			};
+
+			opp-8 {
+				opp-peak-kBps = <6220000>;
+			};
+
+			opp-9 {
+				opp-peak-kBps = <7216000>;
+			};
+
+			opp-10 {
+				opp-peak-kBps = <8368000>;
+			};
+		};
+	};
+};

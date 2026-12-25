@@ -1,0 +1,28 @@
+media: venus: report streams the decoder cannot decode
+
+Without this a player waits for a picture that never comes, for example with
+10-bit HEVC.
+
+--- a/drivers/media/platform/qcom/venus/vdec.c
++++ b/drivers/media/platform/qcom/venus/vdec.c
+@@ -1482,6 +1482,20 @@
+ 	}
+ 
+ 	v4l2_m2m_buf_done(vbuf, state);
++
++	/*
++	 * The firmware refuses streams that the core cannot decode, such as
++	 * 10-bit HEVC on AR50_LITE, only in its answers to the input buffers.
++	 * Without a sequence change there will never be a picture, so tell
++	 * userspace instead of letting it wait.
++	 */
++	if (buf_type == HFI_BUFFER_INPUT && !inst->session_error &&
++	    inst->error == HFI_ERR_SESSION_UNSUPPORTED_STREAM &&
++	    inst->codec_state == VENUS_DEC_STATE_INIT) {
++		inst->session_error = true;
++		venus_helper_vb2_queue_error(inst);
++		dev_warn(inst->core->dev_dec, "stream not supported by the decoder\n");
++	}
+ }
+ 
+ static void vdec_event_change(struct venus_inst *inst,

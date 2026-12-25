@@ -4,13 +4,14 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 
-KVER="7.3.8"
+KVER="${KVER:-7.3.11}"
 KURL="https://cdn.kernel.org/pub/linux/kernel/v7.x/linux-${KVER}.tar.xz"
 WORK_DIR="$REPO_DIR/work"
 OUT_DIR="$REPO_DIR/out"
 JOBS="$(nproc)"
 USE_LLVM=1
 CACHE=()
+LTO_CONFIG=""
 
 usage() {
   cat << 'EOF'
@@ -19,6 +20,7 @@ Usage: build-kernel.sh [options]
 Options:
   --work <dir>     Working directory for kernel source/build (default: ./work)
   --out <dir>      Output directory for Image, DTB, and modules (default: ./out)
+  --lto            Link with ThinLTO, tuned for the Cortex-A55 cores (what eyahOS ships; needs LLVM)
   --gcc            Use aarch64-linux-gnu-gcc instead of LLVM=1
   -j <jobs>        Parallel build jobs (default: nproc)
   -h, --help       Show this help
@@ -29,6 +31,7 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --work) WORK_DIR="$2"; shift 2 ;;
     --out)  OUT_DIR="$2"; shift 2 ;;
+    --lto)  LTO_CONFIG="$REPO_DIR/kernel/config/lto.config"; export KCFLAGS="-mtune=cortex-a55"; shift ;;
     --gcc)  USE_LLVM=0; shift ;;
     -j)     JOBS="$2"; shift 2 ;;
     -h|--help) usage; exit 0 ;;
@@ -73,7 +76,7 @@ fi
 
 echo "Configuring kernel..."
 make "${MAKE_ARGS[@]}" defconfig
-"$KSRC/scripts/kconfig/merge_config.sh" -m -O "$KBUILD" "$KBUILD/.config" "$REPO_DIR/kernel/config/gta9pwifi.config"
+"$KSRC/scripts/kconfig/merge_config.sh" -m -O "$KBUILD" "$KBUILD/.config" "$REPO_DIR/kernel/config/gta9pwifi.config" ${LTO_CONFIG:+"$LTO_CONFIG"}
 make "${MAKE_ARGS[@]}" olddefconfig
 
 echo "Building Image, modules, and DTBs (ICNL9951R + FT8203, DTC_FLAGS=-@)..."
@@ -97,8 +100,9 @@ cp "$DTB_FT8203_OUT" "$OUT_DIR/sm6375-samsung-gta9pwifi-ft8203.dtb"
 echo "Installing in-tree modules to $OUT_DIR/modules..."
 make "${MAKE_ARGS[@]}" INSTALL_MOD_PATH="$OUT_DIR/modules" modules_install
 
-echo "Building out-of-tree drivers (chipone_tddi, focaltech_ft8203, fs1958, cw2217_battery, panel_icnl9951r, panel_ft8203, gta9p_dsi_bl)..."
-for drv in chipone_tddi focaltech_ft8203 fs1958 cw2217_battery panel_icnl9951r panel_ft8203 gta9p_dsi_bl; do
+echo "Building out-of-tree drivers..."
+for drv in chipone_tddi focaltech_ft8203 fs1958 cw2217_battery panel_icnl9951r panel_ft8203 gta9p_dsi_bl \
+           gta9pwifi_gpuclk cx25890h_charger sm6375_gpll11 gta9pwifi_mics gta9pwifi_jack camss_sm6375 gta9pwifi_sleep gta9pwifi_mpm; do
   DRV_WORK="$WORK_DIR/oot-$drv"
   rm -rf "$DRV_WORK"
   cp -r "$REPO_DIR/kernel/drivers/$drv" "$DRV_WORK"

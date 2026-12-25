@@ -1,0 +1,50 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
+/*
+ * The memory paths of the display and the GPU. Both drivers are in msm.ko, which
+ * looks for its paths when it binds, so this has to be applied before msm.ko is
+ * loaded. The GPU numbers are the default bus level of each GPU clock in the
+ * stock device tree of the SM-X210.
+ */
+&mdss {
+	interconnects = <&mmrt_virt MASTER_MDP_PORT0 RPM_ALWAYS_TAG
+			 &bimc SLAVE_EBI RPM_ALWAYS_TAG>,
+			<&bimc MASTER_AMPSS_M0 RPM_ACTIVE_TAG
+			 &config_noc SLAVE_DISPLAY_CFG RPM_ACTIVE_TAG>;
+	interconnect-names = "mdp0-mem", "cpu-cfg";
+};
+
+&gpu {
+	interconnects = <&bimc MASTER_GRAPHICS_3D RPM_ALWAYS_TAG
+			 &bimc SLAVE_EBI RPM_ALWAYS_TAG>;
+	interconnect-names = "gfx-mem";
+
+	opp-table {
+		opp-266000000 {
+			opp-peak-kBps = <2136718>;
+		};
+
+		opp-390000000 {
+			opp-peak-kBps = <3000000>;
+		};
+
+		opp-490000000 {
+			opp-peak-kBps = <3972656>;
+		};
+
+		opp-650000000 {
+			opp-peak-kBps = <5285156>;
+		};
+
+		opp-770000000 {
+			opp-peak-kBps = <6074218>;
+		};
+
+		opp-840000000 {
+			opp-peak-kBps = <7046875>;
+		};
+
+		opp-900000000 {
+			opp-peak-kBps = <8171875>;
+		};
+	};
+};

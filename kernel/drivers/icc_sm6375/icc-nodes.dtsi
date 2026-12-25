@@ -1,0 +1,44 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
+/*
+ * SM6375 interconnect providers. Addresses and sizes come from the stock device
+ * tree of the SM-X210 (qcom,holi-bimc and so on). The driver does not map them.
+ */
+&{/} {
+	clk_virt: interconnect-clk {
+		compatible = "qcom,sm6375-clk-virt";
+		#interconnect-cells = <2>;
+	};
+
+	mmnrt_virt: interconnect-mmnrt {
+		compatible = "qcom,sm6375-mmnrt-virt";
+		#interconnect-cells = <2>;
+	};
+
+	mmrt_virt: interconnect-mmrt {
+		compatible = "qcom,sm6375-mmrt-virt";
+		#interconnect-cells = <2>;
+	};
+};
+
+&soc {
+	#address-cells = <2>;
+	#size-cells = <2>;
+
+	system_noc: interconnect@1880000 {
+		compatible = "qcom,sm6375-snoc";
+		reg = <0x0 0x01880000 0x0 0x5f080>;
+		#interconnect-cells = <2>;
+	};
+
+	config_noc: interconnect@1900000 {
+		compatible = "qcom,sm6375-cnoc";
+		reg = <0x0 0x01900000 0x0 0x6200>;
+		#interconnect-cells = <2>;
+	};
+
+	bimc: interconnect@4480000 {
+		compatible = "qcom,sm6375-bimc";
+		reg = <0x0 0x04480000 0x0 0x80000>;
+		#interconnect-cells = <2>;
+	};
+};

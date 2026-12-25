@@ -1,0 +1,58 @@
+wifi: ath10k: estimate the transmit rate on WCN3990
+
+NetworkManager shows the signal strength only if there is a rate.
+
+--- a/drivers/net/wireless/ath/ath10k/mac.c
++++ b/drivers/net/wireless/ath/ath10k/mac.c
+@@ -9357,6 +9357,38 @@
+ 	}
+ }
+ 
++/*
++ * The firmware of WCN3990 does not tell the transmit rate, neither with peer stats nor when asked for peer stats info.
++ * NetworkManager updates the signal strength only if there is one. So give the rate of the last received frame as an
++ * estimate. The status is read without a lock: a mix of two frames is good enough for this.
++ */
++static void ath10k_mac_sta_guess_tx_rate(struct ath10k *ar, struct station_info *sinfo)
++{
++	struct ieee80211_rx_status rx = ar->htt.rx_status;
++	struct rate_info *rate = &sinfo->txrate;
++
++	switch (rx.encoding) {
++	case RX_ENC_VHT:
++		rate->flags = RATE_INFO_FLAGS_VHT_MCS;
++		rate->mcs = min_t(u8, rx.rate_idx, 9);
++		rate->nss = clamp_t(u8, rx.nss, 1, 2);
++		break;
++	case RX_ENC_HT:
++		rate->flags = RATE_INFO_FLAGS_MCS;
++		rate->mcs = min_t(u8, rx.rate_idx, 15);
++		break;
++	default:
++		rate->legacy = 60;	/* 6 Mbit/s */
++		break;
++	}
++	if (!rate->legacy) {
++		rate->bw = rx.bw;
++		if (rx.enc_flags & RX_ENC_FLAG_SHORT_GI)
++			rate->flags |= RATE_INFO_FLAGS_SHORT_GI;
++	}
++	sinfo->filled |= BIT_ULL(NL80211_STA_INFO_TX_BITRATE);
++}
++
+ static void ath10k_sta_statistics(struct ieee80211_hw *hw,
+ 				  struct ieee80211_vif *vif,
+ 				  struct ieee80211_sta *sta,
+@@ -9365,8 +9397,11 @@
+ 	struct ath10k_sta *arsta = (struct ath10k_sta *)sta->drv_priv;
+ 	struct ath10k *ar = arsta->arvif->ar;
+ 
+-	if (!ath10k_peer_stats_enabled(ar))
++	if (!ath10k_peer_stats_enabled(ar)) {
++		if (ar->hw_rev == ATH10K_HW_WCN3990)
++			ath10k_mac_sta_guess_tx_rate(ar, sinfo);
+ 		return;
++	}
+ 
+ 	mutex_lock(&ar->conf_mutex);
+ 	ath10k_debug_fw_stats_request(ar);

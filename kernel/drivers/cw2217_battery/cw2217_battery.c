@@ -6,7 +6,9 @@
  */
 
 #include <linux/i2c.h>
+#include <linux/jiffies.h>
 #include <linux/kernel.h>
+#include <linux/math64.h>
 #include <linux/module.h>
 #include <linux/of.h>
 #include <linux/power_supply.h>
@@ -20,9 +22,34 @@
 #define CW2217_REG_CURRENT_H	0x0E
 #define CW2217_REG_CURRENT_L	0x0F
 
+/*
+ * What the gauge calls 86 % is as full as the battery gets at the charge limit of 4.2 to 4.272 V. Samsung's driver
+ * shows it as 100 % (CW_UI_FULL_999_CX25890), and so does this one. 100 shows the number of the gauge itself.
+ */
+static unsigned int full_at = 86;
+module_param(full_at, uint, 0644);
+MODULE_PARM_DESC(full_at, "Percentage of the gauge that is shown as 100");
+
+/* One step of the current register with the 10 mOhm resistor, in uA. From Samsung's driver: raw * 1600 / 10000 mA. */
+#define CW2217_UA_PER_STEP	160
+
+/*
+ * The cell is a 7040 mAh one (P86801 ... 4v4_7040mah) with about 3.87 V on average. In uWh. Only the part up to full_at
+ * is used, so that is what counts as full. The gauge does not measure this, so the time remaining is an estimate.
+ */
+#define CW2217_CELL_UWH		27245000u
+
+/* On the charger but not charging, the battery only covers small peaks: about 180 mA, in steps of the register. */
+#define CW2217_IDLE_RAW		(-1145)
+
+/* The current is an average, so it still has the old sign for a while after a plug. Until then the charger is believed. */
+#define CW2217_SETTLE		(20 * HZ)
+
 struct cw2217_data {
 	struct i2c_client *client;
 	struct power_supply *psy;
+	unsigned long plugged;		/* jiffies of the last change at the charger */
+	bool plug_seen;
 };
 
 static int cw2217_read_u8(struct i2c_client *client, u8 reg, u8 *val)
@@ -51,6 +78,24 @@ static int cw2217_read_u16_be(struct i2c_client *client, u8 reg_h, u16 *val)
 	return 0;
 }
 
+/* The percentage to show, from the gauge's own in 1/256 %. */
+static int cw2217_read_capacity(struct i2c_client *client, int *capacity)
+{
+	unsigned int full = clamp_t(unsigned int, READ_ONCE(full_at), 50, 100);
+	u16 raw;
+	int ret = cw2217_read_u16_be(client, CW2217_REG_SOC_INT, &raw);
+
+	if (ret < 0)
+		return ret;
+	*capacity = min_t(unsigned int, raw * 100u / (full * 256u), 100);
+	return 0;
+}
+
+static int cw2217_energy_full(void)
+{
+	return CW2217_CELL_UWH / 100 * clamp_t(unsigned int, READ_ONCE(full_at), 50, 100);
+}
+
 static enum power_supply_property cw2217_props[] = {
 	POWER_SUPPLY_PROP_STATUS,
 	POWER_SUPPLY_PROP_PRESENT,
@@ -58,6 +103,9 @@ static enum power_supply_property cw2217_props[] = {
 	POWER_SUPPLY_PROP_CAPACITY,
 	POWER_SUPPLY_PROP_VOLTAGE_NOW,
 	POWER_SUPPLY_PROP_CURRENT_NOW,
+	POWER_SUPPLY_PROP_ENERGY_FULL_DESIGN,
+	POWER_SUPPLY_PROP_ENERGY_FULL,
+	POWER_SUPPLY_PROP_ENERGY_NOW,
 	POWER_SUPPLY_PROP_TEMP,
 };
 
@@ -69,6 +117,8 @@ static int cw2217_get_property(struct power_supply *psy,
 	u16 raw16;
 	u8 raw8;
 	s16 raw_cur;
+	int capacity, supplied;
+	bool fresh;
 	int ret;
 
 	switch (psp) {
@@ -79,11 +129,7 @@ static int cw2217_get_property(struct power_supply *psy,
 		val->intval = POWER_SUPPLY_TECHNOLOGY_LION;
 		return 0;
 	case POWER_SUPPLY_PROP_CAPACITY:
-		ret = cw2217_read_u8(cw->client, CW2217_REG_SOC_INT, &raw8);
-		if (ret < 0)
-			return ret;
-		val->intval = clamp_t(int, raw8, 0, 100);
-		return 0;
+		return cw2217_read_capacity(cw->client, &val->intval);
 	case POWER_SUPPLY_PROP_VOLTAGE_NOW:
 		ret = cw2217_read_u16_be(cw->client, CW2217_REG_VCELL_H, &raw16);
 		if (ret < 0)
@@ -95,7 +141,17 @@ static int cw2217_get_property(struct power_supply *psy,
 		if (ret < 0)
 			return ret;
 		raw_cur = (s16)raw16;
-		val->intval = (int)raw_cur * 524 / 10;
+		val->intval = (int)raw_cur * CW2217_UA_PER_STEP;
+		return 0;
+	case POWER_SUPPLY_PROP_ENERGY_FULL_DESIGN:
+	case POWER_SUPPLY_PROP_ENERGY_FULL:
+		val->intval = cw2217_energy_full();
+		return 0;
+	case POWER_SUPPLY_PROP_ENERGY_NOW:
+		ret = cw2217_read_u16_be(cw->client, CW2217_REG_SOC_INT, &raw16);
+		if (ret < 0)
+			return ret;
+		val->intval = min_t(u64, div_u64((u64)CW2217_CELL_UWH * raw16, 100 * 256), cw2217_energy_full());
 		return 0;
 	case POWER_SUPPLY_PROP_TEMP:
 		ret = cw2217_read_u8(cw->client, CW2217_REG_TEMP, &raw8);
@@ -104,16 +160,22 @@ static int cw2217_get_property(struct power_supply *psy,
 		val->intval = ((int)raw8 * 5) - 400;
 		return 0;
 	case POWER_SUPPLY_PROP_STATUS:
-		ret = cw2217_read_u8(cw->client, CW2217_REG_SOC_INT, &raw8);
+		ret = cw2217_read_capacity(cw->client, &capacity);
 		if (ret < 0)
 			return ret;
 		ret = cw2217_read_u16_be(cw->client, CW2217_REG_CURRENT_H, &raw16);
 		if (ret < 0)
 			return ret;
 		raw_cur = (s16)raw16;
-		if (raw8 >= 100 && raw_cur >= 0)
+		/* Negative while no charger driver is there: then only the current counts. */
+		supplied = power_supply_am_i_supplied(psy);
+		fresh = supplied > 0 && READ_ONCE(cw->plug_seen) &&
+			time_before(jiffies, READ_ONCE(cw->plugged) + CW2217_SETTLE);
+		if (!supplied)
+			val->intval = POWER_SUPPLY_STATUS_DISCHARGING;
+		else if (capacity >= 98 && raw_cur > CW2217_IDLE_RAW && raw_cur < 1000)
 			val->intval = POWER_SUPPLY_STATUS_FULL;
-		else if (raw_cur > 0)
+		else if (fresh || raw_cur > 0)
 			val->intval = POWER_SUPPLY_STATUS_CHARGING;
 		else if (raw_cur < 0)
 			val->intval = POWER_SUPPLY_STATUS_DISCHARGING;
@@ -125,12 +187,22 @@ static int cw2217_get_property(struct power_supply *psy,
 	}
 }
 
+static void cw2217_external_power_changed(struct power_supply *psy)
+{
+	struct cw2217_data *cw = power_supply_get_drvdata(psy);
+
+	WRITE_ONCE(cw->plugged, jiffies);
+	WRITE_ONCE(cw->plug_seen, true);
+	power_supply_changed(psy);
+}
+
 static const struct power_supply_desc cw2217_psy_desc = {
 	.name		= "battery",
 	.type		= POWER_SUPPLY_TYPE_BATTERY,
 	.properties	= cw2217_props,
 	.num_properties	= ARRAY_SIZE(cw2217_props),
 	.get_property	= cw2217_get_property,
+	.external_power_changed = cw2217_external_power_changed,
 };
 
 static int cw2217_probe(struct i2c_client *client)

@@ -9,7 +9,7 @@ Everything needed to run this port on **Arch Linux ARM**, **postmarketOS / Alpin
 Samsung's ABL bootloader boots `boot` + `init_boot` + `vendor_boot` (all Android boot image v4, AVB `SHA256_RSA4096` signed). Regardless of distro:
 
 1. **Kernel + DTB:**
-   - Build Linux 7.3.8 (`arm64`) with `kernel/config/gta9pwifi.config`, `kernel/patches/*.patch`, and `dts/sm6375-samsung-gta9pwifi.dts`.
+   - Build Linux 7.3.11 (`arm64`) with `kernel/config/gta9pwifi.config`, `kernel/patches/*.patch`, and `dts/sm6375-samsung-gta9pwifi.dts`.
    - **CRITICAL:** Compile the DTB with `DTC_FLAGS=-@` (`__symbols__` must exist).
    - Build the three out-of-tree modules against that kernel tree:
      - `kernel/drivers/chipone_tddi` -> `chipone_tddi.ko`

@@ -1,0 +1,67 @@
+// SPDX-License-Identifier: GPL-2.0
+/*
+ * Headphone output of the Galaxy Tab A9+: WCD937x HPHL/HPHR over the RX macro and its SoundWire bus.
+ * Goes on top of tab-mics.dtso and tab-mics-card.dtso, which already describe the codec, RX macro and RX bus.
+ *
+ * The sound card numbers its devices in node order, and nodes added at run time land before existing ones. A lone new
+ * node would shift the speakers from device 0. So every link is repeated here, last one first, and the originals are
+ * switched off. Result: MultiMedia1 (device 0, speakers), MultiMedia3 (1, mics), capture, MultiMedia2 (3, headphones),
+ * speaker link, headphone link. Removing this overlay brings the originals back.
+ */
+/dts-v1/;
+/plugin/;
+#include <dt-bindings/sound/qcom,q6afe.h>
+#include <dt-bindings/sound/qcom,q6asm.h>
+#include <dt-bindings/sound/qcom,q6dsp-lpass-ports.h>
+
+&{/sound} {
+	/* The list from tab-mics-card.dtso plus the two headphone routes. */
+	audio-routing = "AMIC1", "MIC BIAS1", "AMIC2", "MIC BIAS2", "AMIC3", "MIC BIAS3",
+			"TX SWR_INPUT0", "ADC1_OUTPUT", "TX SWR_INPUT4", "ADC2_OUTPUT",
+			"IN1_HPHL", "HPHL_OUT", "IN2_HPHR", "HPHR_OUT";
+
+	mm1-dai-link { status = "disabled"; };
+	speaker-dai-link { status = "disabled"; };
+	tab-mic-dai-link { status = "disabled"; };
+	tab-mm3-dai-link { status = "disabled"; };
+	tab-mm1-dai-link { status = "disabled"; };
+
+	jack-hph-dai-link {
+		link-name = "WCD Playback";
+		codec { sound-dai = <&wcd937x 0>, <&swr1 0>, <&rxmacro 0>; };
+		cpu { sound-dai = <&q6afedai RX_CODEC_DMA_RX_0>; };
+		platform { sound-dai = <&q6routing>; };
+	};
+	/* Same as speaker-dai-link in sm6375-samsung-gta9pwifi.dts. */
+	jack-speaker-dai-link {
+		link-name = "SEC TDM Playback";
+		codec { sound-dai = <&fs1958_37>, <&fs1958_36>, <&fs1958_34>, <&fs1958_35>; };
+		cpu { sound-dai = <&q6afedai SECONDARY_TDM_RX_0>; };
+		platform { sound-dai = <&q6routing>; };
+	};
+	jack-mm2-dai-link {
+		link-name = "MultiMedia2";
+		cpu { sound-dai = <&q6asmdai MSM_FRONTEND_DAI_MULTIMEDIA2>; };
+	};
+	/* Same as tab-mic-dai-link in tab-mics-card.dtso. */
+	jack-mic-dai-link {
+		link-name = "WCD Capture";
+		codec { sound-dai = <&wcd937x 1>, <&swr0 0>, <&txmacro 0>; };
+		cpu { sound-dai = <&q6afedai TX_CODEC_DMA_TX_3>; };
+		platform { sound-dai = <&q6routing>; };
+	};
+	jack-mm3-dai-link {
+		link-name = "MultiMedia3";
+		cpu { sound-dai = <&q6asmdai MSM_FRONTEND_DAI_MULTIMEDIA3>; };
+	};
+	jack-mm1-dai-link {
+		link-name = "MultiMedia1";
+		cpu { sound-dai = <&q6asmdai MSM_FRONTEND_DAI_MULTIMEDIA1>; };
+	};
+};
+
+/* Headset button levels from Samsung's holi.c. The codec driver reads them once, so they only count if this overlay is
+ * there before that driver starts. The jack switch types need no entry: the driver's defaults equal the stock values. */
+&{/audio-codec} {
+	qcom,mbhc-buttons-vthreshold-microvolt = <75000 150000 237000 500000 500000 500000 500000 500000>;
+};

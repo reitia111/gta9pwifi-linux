@@ -205,10 +205,10 @@
 		no-map;
 	};
 
-	sec_qcom_rdx_mem: sec-qcom-rdx@e0000000 {
-		reg = <0 0xe0000000 0 0xad00000>;
-		no-map;
-	};
+	/*
+	 * Samsung keeps 173 MiB at 0xe0000000 for crash dumps (sec_qcom_rdx_bootdev). The overlay of this tablet has it
+	 * disabled, and Samsung's own driver gives it back to Linux, so it is ordinary memory here.
+	 */
 };
 
 &soc {

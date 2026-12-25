@@ -1,0 +1,10 @@
+// SPDX-License-Identifier: GPL-2.0-only
+/* The providers and the CPU bandwidth monitor. */
+/dts-v1/;
+/plugin/;
+
+#include <dt-bindings/interrupt-controller/arm-gic.h>
+#include <dt-bindings/interconnect/qcom,rpm-icc.h>
+#include "qcom,sm6375.h"
+#include "icc-nodes.dtsi"
+#include "icc-cpu.dtsi"

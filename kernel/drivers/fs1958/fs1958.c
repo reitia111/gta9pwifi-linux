@@ -5,6 +5,7 @@
  */
 
 #include <linux/delay.h>
+#include <linux/devm-helpers.h>
 #include <linux/firmware.h>
 #include <linux/i2c.h>
 #include <linux/module.h>
@@ -12,6 +13,7 @@
 #include <linux/of.h>
 #include <linux/regmap.h>
 #include <linux/slab.h>
+#include <linux/workqueue.h>
 #include <sound/pcm.h>
 #include <sound/pcm_params.h>
 #include <sound/soc.h>
@@ -33,6 +35,14 @@
 #define FS1958_DEV_ID_HI	0x29
 #define FS1958_ACCKEY_ON	0xca91
 #define FS1958_ACCKEY_OFF	0x0000
+/*
+ * The amplifier starts silent. The volume rises once the stream runs and what
+ * the DSP plays first is over, and falls before the amplifier goes off: a jump
+ * at either end is heard as a pop.
+ */
+#define FS1958_FADE_DELAY_MS	50
+#define FS1958_FADE_STEPS	8
+
 #define FS1958_DEFAULT_FW	"qcom/sm6375/samsung/gta9pwifi/fs1958.fsm"
 
 struct fs1958_pll {
@@ -66,6 +76,9 @@ struct fs1958_priv {
 	unsigned int bclk;
 	u8 volume;
 	bool inited;
+	bool running;	/* powered up */
+	bool loud;	/* faded in */
+	struct delayed_work fade_in;
 };
 
 static const struct regmap_config fs1958_regmap_cfg = {
@@ -244,6 +257,35 @@ static u16 fs1958_srate_bits(unsigned int rate)
 	}
 }
 
+static int fs1958_write_volume(struct fs1958_priv *fs, unsigned int volume)
+{
+	return regmap_write(fs->regmap, FS1958_REG_VOLUME, (volume << 8) | 0x00c0);
+}
+
+/* The register is in decibels, so most of the way is far below hearing. */
+static void fs1958_fade(struct fs1958_priv *fs, bool in)
+{
+	int i, step;
+
+	for (i = 1; i <= FS1958_FADE_STEPS; i++) {
+		step = in ? i : FS1958_FADE_STEPS - i;
+		fs1958_write_volume(fs, fs->volume * step / FS1958_FADE_STEPS);
+		usleep_range(1000, 1200);
+	}
+	fs->loud = in;
+}
+
+static void fs1958_fade_in_work(struct work_struct *work)
+{
+	struct fs1958_priv *fs = container_of(work, struct fs1958_priv,
+					      fade_in.work);
+
+	mutex_lock(&fs->lock);
+	if (fs->running && !fs->loud)
+		fs1958_fade(fs, true);
+	mutex_unlock(&fs->lock);
+}
+
 static int fs1958_start_up(struct fs1958_priv *fs)
 {
 	const struct fs1958_pll *pll = NULL;
@@ -281,10 +323,12 @@ static int fs1958_start_up(struct fs1958_priv *fs)
 	regmap_write(fs->regmap, FS1958_REG_PLLCTRL3, pll->pll3);
 	regmap_write(fs->regmap, FS1958_REG_ACCKEY, FS1958_ACCKEY_OFF);
 
-	/* Enable amp, power up, set volume, unmute DAC */
+	/* Silent first, then enable amp, power up, unmute DAC */
+	fs->loud = false;
+	fs1958_write_volume(fs, 0);
 	regmap_write(fs->regmap, FS1958_REG_AMPCTRL, 0x00ef);
 	regmap_write(fs->regmap, FS1958_REG_SYSCTRL, 0x0000);
-	regmap_write(fs->regmap, FS1958_REG_VOLUME, ((u16)fs->volume << 8) | 0x00c0);
+	fs1958_write_volume(fs, 0);
 	regmap_write(fs->regmap, FS1958_REG_DACCTRL, 0x0210);
 	msleep(10);
 
@@ -293,11 +337,19 @@ static int fs1958_start_up(struct fs1958_priv *fs)
 			regmap_write(fs->regmap, FS1958_REG_TSCTRL, val | BIT(3));
 	}
 
+	fs->running = true;
+	mod_delayed_work(system_highpri_wq, &fs->fade_in,
+			 msecs_to_jiffies(FS1958_FADE_DELAY_MS));
 	return 0;
 }
 
 static int fs1958_shut_down(struct fs1958_priv *fs)
 {
+	/* The work may be waiting for our lock: it looks at running then. */
+	cancel_delayed_work(&fs->fade_in);
+	if (fs->loud)
+		fs1958_fade(fs, false);
+	fs->running = false;
 	regmap_write(fs->regmap, FS1958_REG_DACCTRL, 0x0310);
 	regmap_write(fs->regmap, FS1958_REG_SYSCTRL, 0x0001);
 	regmap_write(fs->regmap, FS1958_REG_AMPCTRL, 0x0000);
@@ -384,9 +436,8 @@ static int fs1958_vol_put(struct snd_kcontrol *kcontrol,
 
 	mutex_lock(&fs->lock);
 	fs->volume = (u8)val;
-	if (fs->inited)
-		regmap_write(fs->regmap, FS1958_REG_VOLUME,
-			     ((u16)fs->volume << 8) | 0x00c0);
+	if (fs->running && fs->loud)
+		fs1958_write_volume(fs, fs->volume);
 	mutex_unlock(&fs->lock);
 	return 1;
 }
@@ -442,6 +493,10 @@ static int fs1958_i2c_probe(struct i2c_client *i2c)
 	fs->bclk = 6144000;
 	fs->volume = 235;
 	mutex_init(&fs->lock);
+	ret = devm_delayed_work_autocancel(&i2c->dev, &fs->fade_in,
+					   fs1958_fade_in_work);
+	if (ret)
+		return ret;
 
 	if (device_property_read_string(&i2c->dev, "firmware-name", &fs->fw_name))
 		fs->fw_name = FS1958_DEFAULT_FW;

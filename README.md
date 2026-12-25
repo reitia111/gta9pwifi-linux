@@ -1,8 +1,15 @@
 # Mainline Linux on Samsung Galaxy Tab A9+ Wi-Fi (`SM-X210` / `SM-X210R` / `gta9pwifi`)
 
+> **This branch (`eyahos`)** is the kernel of [eyahOS](https://github.com/benterova/eyahos), a tablet system for the SM-X210. It is based on
+> [AIharthi/gta9pwifi-linux](https://github.com/AIharthi/gta9pwifi-linux), which did the hard first part. It adds: Linux 7.3.11 with optional
+> ThinLTO (`--lto`), working touch for the ICNL9951R panel, hardware video decoding, microphones, deep sleep, the real GPU clock,
+> a charging guard, headphone jack detection and a rescue shell after three failed starts. The camera sensor drivers are not included,
+> because their register tables come from Samsung's files.
+> Tested on one SM-X210 with the ICNL9951R panel. `kernel/drivers/icc_sm6375` is an experiment that is not built by default.
+
 > **Important:** Please read [`DISCLAIMER.md`](DISCLAIMER.md) before unlocking your bootloader or flashing any images.
 
-A reproducible mainline **Linux 7.3.8 (`arm64`)** port for the **Samsung Galaxy Tab A9+ Wi-Fi (`SM-X210` / `SM-X210R`, Qualcomm SM6375)** with native **SM6375 DPU 6.9 / DSI0 DRM/KMS** display, Adreno 619 GPU acceleration, touchscreen, Wi-Fi, quad speakers, battery fuel gauge, USB-C gadget networking, **multiple desktop environment choices** (`gnome`, `plasma`, `phosh`, `xfce`, `mango`, `none`), and a one-command hardware diagnostic tool (`gta9p-diag`).
+A reproducible mainline **Linux 7.3.11 (`arm64`)** port for the **Samsung Galaxy Tab A9+ Wi-Fi (`SM-X210` / `SM-X210R`, Qualcomm SM6375)** with native **SM6375 DPU 6.9 / DSI0 DRM/KMS** display, Adreno 619 GPU acceleration, touchscreen, Wi-Fi, quad speakers, battery fuel gauge, USB-C gadget networking, **multiple desktop environment choices** (`gnome`, `plasma`, `phosh`, `xfce`, `mango`, `none`), and a one-command hardware diagnostic tool (`gta9p-diag`).
 
 ![Desktop Waybar Screenshot](docs/screenshots/desktop-waybar.png)
 
@@ -24,8 +31,13 @@ A reproducible mainline **Linux 7.3.8 (`arm64`)** port for the **Samsung Galaxy 
 | **Battery** | CellWise CW2217 fuel gauge (`i2c8` `0x64`) | Working | Read-only `cw2217_battery.ko` exposing SOC%, voltage, current, and temperature |
 | **USB-C** | DWC3 Peripheral (`usb_1`) ConfigFS Gadget | Working | RNDIS/ECM/NCM Ethernet (`172.16.42.1`) + ADB |
 | **Hardware Keys** | Power (`pm8941_pwrkey`), Vol- (`pon_resin`), Vol+ (`pmr735a` GPIO 1) | Working | Volume capped at 100% in MangoWC & Waybar |
-| **Bluetooth** | WCN3990 HCI (`hci0`) | Partial / WIP | Needs public BD address (`boot/bt-bdaddr.service`); skipped in daily driver setup |
-| **Cameras / Sensors / Suspend** | — | Untested / WIP | Not yet enabled in DT |
+| **Bluetooth** | WCN3990 HCI (`hci0`) | Working (playback) | Needs a public BD address (`boot/bt-bdaddr.service`); Bluetooth microphones are not confirmed |
+| **Video decoding** | Venus (`venus_dec`) | Working | H.264, VP9, HEVC 8-bit up to 1920x1200. No 10-bit HEVC or AV1. The encoder stays blocked |
+| **Microphones** | LPASS VA macro (`gta9pwifi_mics.ko`) | Working | |
+| **Sensors, deep sleep** | ADSP sensors, `gta9pwifi_sleep.ko`, `gta9pwifi_mpm.ko` | Working | Sensor files come from the stock firmware |
+| **Charging guard** | SUNCORE CX25890H (`cx25890h_charger.ko`) | Working | Only stops charging when too cold or too hot; never raises a limit |
+| **Headphone jack** | `gta9pwifi_jack.ko` | Not confirmed | Built, not loaded by default |
+| **Cameras** | `camss_sm6375.ko` | Not included | The sensor drivers are missing from this branch |
 
 ---
 
@@ -41,7 +53,7 @@ gta9pwifi-linux/
 ├── dts/                            # ICNL9951R base DTS + FT8203 (SM-X210R) DTS + empty DTBO overlay
 ├── kernel/
 │   ├── config/gta9pwifi.config     # Tested kernel config fragment (incl. DRM_MSM, DISPCC_6375)
-│   ├── patches/                    # Minimal -p1 patches on top of Linux 7.3.8
+│   ├── patches/                    # Minimal -p1 patches on top of Linux 7.3.11
 │   └── drivers/                    # Out-of-tree: chipone_tddi, focaltech_ft8203, panel_icnl9951r, panel_ft8203, fs1958, cw2217_battery, gta9p_dsi_bl
 ├── boot/                           # Initramfs init, USB-C gadget, systemd units, mkdtbo.py
 ├── desktop/                        # MangoWC touch/OSK patch + Waybar + Fuzzel + udev + UCM2 audio configs

@@ -1,0 +1,9 @@
+// SPDX-License-Identifier: GPL-2.0-only
+/* The providers, and the paths of the display and the GPU. */
+/dts-v1/;
+/plugin/;
+
+#include <dt-bindings/interconnect/qcom,rpm-icc.h>
+#include "qcom,sm6375.h"
+#include "icc-nodes.dtsi"
+#include "icc-votes.dtsi"
