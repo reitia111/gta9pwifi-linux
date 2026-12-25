@@ -70,7 +70,7 @@ if command -v dump.erofs >/dev/null 2>&1; then
 else
   mkdir -p "$WORK/vendor"
   mount -o ro,loop "$VENDOR_IMG" "$WORK/vendor"
-  find "$WORK/vendor" -type f \( -name "adsp.*" -o -name "a615_zap.*" -o -name "wlanmdsp.mbn" -o -name "fs1958.fsm" -o -name "adspr.jsn" -o -name "adsps.jsn" -o -name "adspua.jsn" -o -name "focaltech_ft8203_fw_*.bin" \) \
+  find "$WORK/vendor" -type f \( -name "adsp.*" -o -name "a615_zap.*" -o -name "wlanmdsp.mbn" -o -name "fs1958.fsm" -o -name "adspr.jsn" -o -name "adsps.jsn" -o -name "adspua.jsn" -o -name "focaltech_ft8203_fw_*.bin" -o -name "chipone_icnl9951r_fw_*.bin" \) \
     -exec cp -v {} "$GTA9P_FW/" \;
   find "$WORK/vendor" -type f \( -name "board.bin" -o -name "bdwlan.bin" \) -exec cp -v {} "$ATH_FW/board.bin" \;
   umount "$WORK/vendor"
@@ -84,7 +84,7 @@ if command -v mcopy >/dev/null 2>&1; then
     -exec cp -v {} "$GTA9P_FW/" \;
   mkdir -p "$WORK/non_hlos_extract"
   mcopy -i "$NON_HLOS_IMG" -s ::/image/* "$WORK/non_hlos_extract/" 2>/dev/null || true
-  find "$WORK/non_hlos_extract" -type f \( -name "modem.*" -o -name "modemr.jsn" -o -name "modemuw.jsn" -o -name "wlanmdsp.mbn" -o -name "adsp.*" -o -name "a615_zap.*" \) \
+  find "$WORK/non_hlos_extract" -type f \( -name "modem.*" -o -name "modemr.jsn" -o -name "modemuw.jsn" -o -name "wlanmdsp.mbn" -o -name "adsp.*" -o -name "a615_zap.*" -o -name "adspr.jsn" -o -name "adsps.jsn" -o -name "adspua.jsn" \) \
     -exec cp -v {} "$GTA9P_FW/" \;
 else
   mkdir -p "$WORK/modem"
@@ -94,7 +94,7 @@ else
   umount "$WORK/modem"
   mkdir -p "$WORK/non_hlos"
   mount -o ro,loop "$NON_HLOS_IMG" "$WORK/non_hlos"
-  find "$WORK/non_hlos" -type f \( -name "modem.*" -o -name "modemr.jsn" -o -name "modemuw.jsn" -o -name "wlanmdsp.mbn" -o -name "adsp.*" -o -name "a615_zap.*" \) \
+  find "$WORK/non_hlos" -type f \( -name "modem.*" -o -name "modemr.jsn" -o -name "modemuw.jsn" -o -name "wlanmdsp.mbn" -o -name "adsp.*" -o -name "a615_zap.*" -o -name "adspr.jsn" -o -name "adsps.jsn" -o -name "adspua.jsn" \) \
     -exec cp -v {} "$GTA9P_FW/" \;
   umount "$WORK/non_hlos"
 fi

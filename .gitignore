@@ -24,6 +24,7 @@ __pycache__/
 rootfs-mnt/
 stock/
 backup/
+notes.txt
 gta9p-diag-*.txt
 *.bin
 *.zip
