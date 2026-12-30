@@ -69,7 +69,7 @@ gta9pwifi-linux/
 1. **Read [`DISCLAIMER.md`](DISCLAIMER.md).**
 2. **Extract proprietary firmware from your own tablet's stock images** (including `focaltech_ft8203_fw_*.bin` for SM-X210R):
    ```bash
-   ./scripts/extract-firmware.sh --vendor /path/to/vendor.img --modem /path/to/NON-HLOS.bin --out ./firmware
+   ./scripts/extract-firmware.py /path/to/<stock.zip, or folder with the AP_ and BL_ files> /path/to/output_folder /path/to/temporary_folder
    ```
 3. **Build kernel, modules, and both DTBs (`icnl9951r` + `ft8203`):**
    ```bash
@@ -77,11 +77,14 @@ gta9pwifi-linux/
    ```
 4. **Build boot images:**
    ```bash
-   # Standard SM-X210 (ICNL9951R, One UI 6 / header v4):
-   ./scripts/build-boot-images.sh --kernel-out ./out --out ./out/boot-images --panel icnl9951r
+   # Standard SM-X210 (ICNL9951R, One UI 7 / header v3):
+   ./scripts/build-boot-images.sh --kernel-out ./out --out ./out/boot-images --panel icnl9951r --busybox /path/to/busybox-aarch64 --header-version 3
 
    # SM-X210R / FT8203 (pass --header-version 3 on One UI 7 with no init_boot partition):
    ./scripts/build-boot-images.sh --kernel-out ./out --out ./out/boot-images --panel ft8203 --busybox /path/to/busybox-aarch64
+
+   # SM-X210 (ICNL9951R, One UI 6 / header v4):
+   ./scripts/build-boot-images.sh --kernel-out ./out --out ./out/boot-images --panel icnl9951r
    ```
 5. **Install hardware base + your choice of desktop environment on the tablet:**
    ```bash
