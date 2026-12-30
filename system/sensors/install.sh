@@ -2,7 +2,7 @@
 # Auto-rotate, light sensor and magnetic cover. Usage: install.sh <folder with the sensor files of the stock firmware>
 set -euo pipefail
 X="$(cd "$(dirname "$0")" && pwd)"; F=/usr/share/qcom/sm6375/Samsung/gta9pwifi
-# Originally built from Debian unstable. Installing them unpatchedfrom sid since the patches caused issues for me. Held, so that upgrades stay deliberate.
+# Originally built from Debian unstable. Installing them unpatched from sid since the patches caused issues for me. Held, so that upgrades stay deliberate.
 apt-get -t unstable -y --no-install-recommends --allow-downgrades install {hexagonrpcd,libhexagonrpc0.4,iio-sensor-proxy,libssc2,libssc-bin}
 apt-mark hold hexagonrpcd libhexagonrpc0.4 iio-sensor-proxy libssc2 libssc-bin >/dev/null
 # libssc polls without sleeping while it waits, which keeps one processor core at 100 %.
