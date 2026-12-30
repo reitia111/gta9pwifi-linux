@@ -20,3 +20,9 @@ modules.order
 .DS_Store
 __pycache__/
 *.pyc
+
+backup/
+stock/
+*.tar
+*.bin
+*.ext*

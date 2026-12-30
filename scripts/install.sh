@@ -21,7 +21,8 @@ Usage: install.sh [options]
 Options:
   --accept-disclaimer     Acknowledge DISCLAIMER.md without prompting
   --vendor <vendor.img>   Stock vendor.img for firmware extraction
-  --modem  <NON-HLOS.bin> Stock modem image for firmware extraction
+  --modem  <modem.bin>    Stock modem.bin for firmware extraction
+  --non-hlos <NON-HLOS.bin> Stock NON-HLOS.bin for firmware extraction
   --panel <type>          Panel DTB variant: icnl9951r (default) or ft8203 (SM-X210R)
   --header-version <v>    Android boot header version: 4 (default) or 3 (One UI 7)
   --root-label <label>    Root partition filesystem label (default: DEBIAN_ROOT)
@@ -35,6 +36,7 @@ while [ $# -gt 0 ]; do
     --accept-disclaimer) ACCEPT_DISCLAIMER=1; shift ;;
     --vendor)            VENDOR_IMG="$2"; shift 2 ;;
     --modem)             MODEM_IMG="$2"; shift 2 ;;
+    --non-hlos)          NON_HLOS_IMG="$2"; shift 2 ;;
     --panel)             PANEL="$2"; shift 2 ;;
     --header-version)    HEADER_VER="$2"; shift 2 ;;
     --root-label)        ROOT_LABEL="$2"; shift 2 ;;
@@ -59,10 +61,10 @@ if [ "$ACCEPT_DISCLAIMER" -ne 1 ]; then
   fi
 fi
 
-if [ -n "$VENDOR_IMG" ] && [ -n "$MODEM_IMG" ]; then
-  "$SCRIPT_DIR/extract-firmware.sh" --vendor "$VENDOR_IMG" --modem "$MODEM_IMG" --out "$REPO_DIR/out/firmware"
+if [ -n "$VENDOR_IMG" ] && [ -n "$MODEM_IMG" ] && [ -n "$NON_HLOS_IMG" ]; then
+  "$SCRIPT_DIR/extract-firmware.sh" --vendor "$VENDOR_IMG" --modem "$MODEM_IMG" --non-hlos "$NON_HLOS_IMG" --out "$REPO_DIR/out/firmware"
 else
-  echo "Skipping firmware extraction (--vendor / --modem not provided)."
+  echo "Skipping firmware extraction (--vendor / --modem / --non-hlos not provided)."
 fi
 
 "$SCRIPT_DIR/build-kernel.sh" --out "$REPO_DIR/out"
