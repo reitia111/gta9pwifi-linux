@@ -1,13 +1,15 @@
 # Mainline Linux on Samsung Galaxy Tab A9+ Wi-Fi (`SM-X210` / `SM-X210R` / `gta9pwifi`)
 
-> **This branch (`eyahos`)** is the kernel of [eyahOS](https://github.com/benterova/eyahos), a tablet system for the SM-X210. It is based on
-> [AIharthi/gta9pwifi-linux](https://github.com/AIharthi/gta9pwifi-linux), which did the hard first part. It adds: Linux 7.3.11 with optional
+> **This branch (`eyahos`)** is modified from [benterova/gta9pwifi-linux](https://github.com/benterova/gta9pwifi-linux). It adds: Linux 7.3.11 with optional
 > ThinLTO (`--lto`), working touch for the ICNL9951R panel, hardware video decoding, microphones, deep sleep, the real GPU clock,
 > a charging guard, headphone jack detection and a rescue shell after three failed starts. The camera sensor drivers are not included,
 > because their register tables come from Samsung's files.
-> Tested on one SM-X210 with the ICNL9951R panel. `kernel/drivers/icc_sm6375` is an experiment that is not built by default.
+> Tested on two SM-X210 with the ICNL9951R panel. `kernel/drivers/icc_sm6375` is an experiment that is not built by default.
 
 > **Important:** Please read [`DISCLAIMER.md`](DISCLAIMER.md) before unlocking your bootloader or flashing any images.
+
+> This branch adds multiple tools, services, and tweaks from [benterova/eyahos](https://github.com/benterova/eyahos) to enhance performance and user features.
+> They can be applied individually from system/ for granularity and control. warmstart and foregroundd are modified for Phosh and have to be built with cargo.
 
 A reproducible mainline **Linux 7.3.11 (`arm64`)** port for the **Samsung Galaxy Tab A9+ Wi-Fi (`SM-X210` / `SM-X210R`, Qualcomm SM6375)** with native **SM6375 DPU 6.9 / DSI0 DRM/KMS** display, Adreno 619 GPU acceleration, touchscreen, Wi-Fi, quad speakers, battery fuel gauge, USB-C gadget networking, **multiple desktop environment choices** (`gnome`, `plasma`, `phosh`, `xfce`, `mango`, `none`), and a one-command hardware diagnostic tool (`gta9p-diag`).
 
