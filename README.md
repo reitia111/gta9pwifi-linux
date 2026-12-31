@@ -37,7 +37,7 @@ A reproducible mainline **Linux 7.3.11 (`arm64`)** port for the **Samsung Galaxy
 | **Video decoding** | Venus (`venus_dec`) | Working | H.264, VP9, HEVC 8-bit up to 1920x1200. No 10-bit HEVC or AV1. The encoder stays blocked |
 | **Microphones** | LPASS VA macro (`gta9pwifi_mics.ko`) | Working | |
 | **Sensors, deep sleep** | ADSP sensors, `gta9pwifi_sleep.ko`, `gta9pwifi_mpm.ko` | Working | Sensor files come from the stock firmware |
-| **Charging guard** | SUNCORE CX25890H (`cx25890h_charger.ko`) | Working | Only stops charging when too cold or too hot; never raises a limit |
+| **Charging guard** | SUNCORE CX25890H (`cx25890h_charger.ko`) | Working | Stops charging when too cold or too hot. Optional 9 V fast charging over USB PD (`fast=1`), off by default, tested on one tablet with one charger. Never raises the voltage limit of the battery. Building it needs `rustc` 1.85 or newer with `rust-src`; `tests/cx25890h_charger/run.sh` runs it against a simulated charger |
 | **Headphone jack** | `gta9pwifi_jack.ko` | Not confirmed | Built, not loaded by default |
 | **Cameras** | `camss_sm6375.ko` | Not included | The sensor drivers are missing from this branch |
 
